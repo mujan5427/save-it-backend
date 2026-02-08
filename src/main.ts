@@ -8,8 +8,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const config = new DocumentBuilder()
-    .setTitle('Lynx API')
-    .setDescription('The Lynx API documentation')
+    .setTitle('Save It API')
+    .setDescription('The Save It API documentation')
     .setVersion('1.0')
     .addTag('bookmarks')
     .addTag('email')
