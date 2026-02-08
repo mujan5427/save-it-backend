@@ -1,3 +1,10 @@
+## [1.0.1](https://github.com/mujan5427/save-it-backend/compare/v1.0.0...v1.0.1) (2026-02-08)
+
+
+### Bug Fixes
+
+* **docker:** use pnpm instead of npm in Dockerfile ([39d3643](https://github.com/mujan5427/save-it-backend/commit/39d3643b7f50f2ddcf4af5b6aac4793e3ac805bc))
+
 # 1.0.0 (2026-02-08)
 
 
