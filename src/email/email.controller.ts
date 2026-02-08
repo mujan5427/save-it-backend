@@ -1,0 +1,78 @@
+import { Controller, Post, Body, Req, UseInterceptors, UploadedFiles } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
+import { Request } from 'express';
+import { EmailService, WebhookUploadedFile } from './email.service';
+import { SendGridWebhookDto } from './dto/sendgrid-webhook.dto';
+
+/** SendGrid Inbound Parse 使用 multipart/form-data，單檔最大 30MB */
+const MULTER_LIMIT_MB = 31;
+
+@ApiTags('email')
+@Controller('email')
+export class EmailController {
+  constructor(private readonly emailService: EmailService) {}
+
+  @ApiOperation({
+    summary: '接收 SendGrid Inbound Parse Webhook',
+    description:
+      '接收 SendGrid Inbound Parse webhook 的所有資料並記錄到 console。SendGrid 使用 multipart/form-data，支援 Default 與 Raw 格式。',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    type: SendGridWebhookDto,
+    description: 'SendGrid Inbound Parse Webhook 表單欄位',
+    examples: {
+      defaultFormat: {
+        summary: 'Default 格式',
+        value: {
+          headers: 'Received: by mx0047p1mdw1.sendgrid.net...',
+          dkim: '{@sendgrid.com : pass}',
+          'content-ids': '{"ii_1562e2169c132d83":"attachment1"}',
+          to: 'example@example.com',
+          text: "Here's an email with multiple attachments",
+          html: '<div>Here\'s an email with multiple attachments</div>',
+          from: 'Sender Name <example@example.com>',
+          sender_ip: '209.85.223.169',
+          envelope: '{"to":["example@example.com"],"from":"example@example.com"}',
+          attachments: '2',
+          subject: 'Different File Types',
+          spam_score: '2.597',
+          'attachment-info':
+            '{"attachment2":{"filename":"DockMcWordface.docx","type":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"},"attachment1":{"filename":"MG_2359.jpg","type":"image/jpeg"}}',
+          charsets: '{"to":"UTF-8","html":"UTF-8","subject":"UTF-8","from":"UTF-8","text":"UTF-8"}',
+          SPF: 'pass',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: '成功接收 webhook 資料',
+    schema: {
+      example: {
+        success: true,
+        message: 'Webhook received and logged',
+      },
+    },
+  })
+  @Post('webhook')
+  @UseInterceptors(
+    AnyFilesInterceptor({
+      limits: { fileSize: MULTER_LIMIT_MB * 1024 * 1024 },
+    }),
+  )
+  async handleWebhook(
+    @Req() req: Request,
+    @Body() data: any,
+    @UploadedFiles() files?: WebhookUploadedFile[],
+  ) {
+    const contentType = req.headers['content-type'] ?? '(none)';
+    this.emailService.logWebhookData(data ?? {}, files ?? [], contentType);
+
+    return {
+      success: true,
+      message: 'Webhook received and logged',
+    };
+  }
+}
