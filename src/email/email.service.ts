@@ -47,8 +47,9 @@ export class EmailService {
     if (rawMime != null && rawMime !== '') {
       try {
         const parsed = await simpleParser(rawMime);
-        const envelopeFrom =
-          parsed.from?.value?.[0]?.address ?? parsed.from?.text ?? '(none)';
+        const envelopeFrom = (
+          parsed.from?.value?.[0]?.address ?? parsed.from?.text ?? '(none)'
+        ).trim();
         console.log('envelope.from:', envelopeFrom);
         const text = parsed.text ?? '';
         const linkMatches = linkify.match(text) ?? [];
