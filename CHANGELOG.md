@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/mujan5427/save-it-backend/compare/v1.2.6...v1.3.0) (2026-02-14)
+
+
+### Features
+
+* **prisma:** integrate Prisma for database management and replace Supabase service with Prisma service for bookmarks and categories ([54271f7](https://github.com/mujan5427/save-it-backend/commit/54271f7c614b500898ab8b8a610db6572e98377d))
+
 ## [1.2.6](https://github.com/mujan5427/save-it-backend/compare/v1.2.5...v1.2.6) (2026-02-14)
 
 ## [1.2.5](https://github.com/mujan5427/save-it-backend/compare/v1.2.4...v1.2.5) (2026-02-14)
