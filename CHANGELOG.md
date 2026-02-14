@@ -1,3 +1,11 @@
+# [1.2.0](https://github.com/mujan5427/save-it-backend/compare/v1.1.0...v1.2.0) (2026-02-14)
+
+
+### Features
+
+* **email:** add linkify-it for URL extraction in email logs ([482e1ef](https://github.com/mujan5427/save-it-backend/commit/482e1efe9a8dc46232b79a153f8f32eaf51cd12e))
+* **email:** update pnpm-lock file ([a7502ba](https://github.com/mujan5427/save-it-backend/commit/a7502ba2775487b310e63f6d7cb50a9278dc5e31))
+
 # [1.1.0](https://github.com/mujan5427/save-it-backend/compare/v1.0.2...v1.1.0) (2026-02-14)
 
 
