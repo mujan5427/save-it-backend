@@ -20,56 +20,47 @@ export class EmailService {
     files: WebhookUploadedFile[] = [],
     contentType?: string,
   ) {
-    console.log('\n=== SendGrid Inbound Parse Webhook Data ===');
-    console.log('Timestamp:', new Date().toISOString());
+    const ts = new Date().toISOString();
+    console.log('\n=== SendGrid Inbound Parse Webhook ===');
+    console.log('Timestamp:', ts);
     if (contentType != null) {
       console.log('Content-Type:', contentType);
     }
 
     if (data == null || typeof data !== 'object') {
-      console.log('Received Data (raw):', data);
+      console.log('[熱資料] (data 非物件) Received:', data);
+      console.log('[冷資料] (無 raw MIME)');
       this.logFiles(files);
       console.log('==========================================\n');
       return;
     }
 
-    console.log('Received Data:');
-    console.log(JSON.stringify(data, null, 2));
-    console.log('\n--- Individual Fields ---');
-
-    if (data.headers != null) {
-      console.log('Headers:', this.truncate(data.headers));
-    }
-    if (data.from != null) console.log('From:', data.from);
-    if (data.to != null) console.log('To:', data.to);
-    if (data.subject != null) console.log('Subject:', data.subject);
-    if (data.text != null) console.log('Text Body:', this.truncate(data.text));
-    if (data.html != null) console.log('HTML Body:', this.truncate(data.html));
-    if (data.attachments != null) console.log('Attachments Count:', data.attachments);
-    if (data.spam_score != null) console.log('Spam Score:', data.spam_score);
-    if (data.sender_ip != null) console.log('Sender IP:', data.sender_ip);
+    // 熱資料：envelope.from、text（常用、精簡）
+    console.log('\n--- 熱資料 ---');
+    let envelopeFrom: string | undefined;
     if (data.envelope != null) {
       try {
         const envelope =
           typeof data.envelope === 'string'
             ? JSON.parse(data.envelope)
             : data.envelope;
-        console.log('Envelope:', JSON.stringify(envelope, null, 2));
+        envelopeFrom = envelope?.from;
+        console.log('envelope.from:', envelopeFrom ?? '(無)');
       } catch {
-        console.log('Envelope (raw):', data.envelope);
+        console.log('envelope.from: (parse 失敗)', data.envelope);
       }
+    } else {
+      console.log('envelope.from: (無)');
     }
-    const attachmentInfo = data['attachment-info'];
-    if (attachmentInfo != null) {
-      try {
-        const parsed =
-          typeof attachmentInfo === 'string'
-            ? JSON.parse(attachmentInfo)
-            : attachmentInfo;
-        console.log('Attachment Info:', JSON.stringify(parsed, null, 2));
-      } catch {
-        console.log('Attachment Info (raw):', attachmentInfo);
-      }
+    console.log('text:', data.text != null ? data.text : '(無)');
+
+    // 冷資料：完整 raw MIME（SendGrid 欄位名為 email）
+    console.log('\n--- 冷資料（完整 raw MIME）---');
+    const rawMime = data.email;
+    if (rawMime != null && rawMime !== '') {
+      console.log(rawMime);
+    } else {
+      console.log('(無 email 欄位或為空)');
     }
 
     this.logFiles(files);
