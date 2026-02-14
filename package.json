@@ -30,6 +30,7 @@
     "@nestjs/swagger": "^11.2.0",
     "@supabase/supabase-js": "^2.50.0",
     "class-transformer": "^0.5.1",
+    "linkify-it": "^5.0.0",
     "class-validator": "^0.14.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",

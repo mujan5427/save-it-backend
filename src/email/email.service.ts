@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { simpleParser } from 'mailparser';
+import linkifyIt from 'linkify-it';
 
 export interface WebhookUploadedFile {
   fieldname: string;
@@ -7,6 +8,8 @@ export interface WebhookUploadedFile {
   mimetype: string;
   size: number;
 }
+
+const linkify = linkifyIt();
 
 @Injectable()
 export class EmailService {
@@ -46,14 +49,17 @@ export class EmailService {
         const envelopeFrom =
           parsed.from?.value?.[0]?.address ?? parsed.from?.text ?? '(none)';
         console.log('envelope.from:', envelopeFrom);
-        console.log('text:', parsed.text ?? '(none)');
+        const text = parsed.text ?? '';
+        const linkMatches = linkify.match(text) ?? [];
+        const bookmarkUrls = linkMatches.map((m) => m.url);
+        console.log('bookmark email:', bookmarkUrls.length > 0 ? bookmarkUrls : '(no links)');
       } catch (err) {
         console.log('envelope.from: (parse error)', err);
-        console.log('text: (parse error)');
+        console.log('bookmark email: (parse error)');
       }
     } else {
       console.log('envelope.from: (none, no raw MIME to parse)');
-      console.log('text: (none, no raw MIME to parse)');
+      console.log('bookmark email: (none, no raw MIME to parse)');
     }
 
     this.logFiles(files);
