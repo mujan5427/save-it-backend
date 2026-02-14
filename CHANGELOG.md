@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/mujan5427/save-it-backend/compare/v1.0.2...v1.1.0) (2026-02-14)
+
+
+### Features
+
+* **email:** integrate mailparser for enhanced email processing ([4dbb0d9](https://github.com/mujan5427/save-it-backend/commit/4dbb0d946f5bcb0af2e6ddbd4c2a58c26ddb9886))
+
 ## [1.0.2](https://github.com/mujan5427/save-it-backend/compare/v1.0.1...v1.0.2) (2026-02-14)
 
 ## [1.0.1](https://github.com/mujan5427/save-it-backend/compare/v1.0.0...v1.0.1) (2026-02-08)
