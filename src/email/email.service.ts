@@ -48,20 +48,25 @@ export class EmailService {
       try {
         const parsed = await simpleParser(rawMime);
         const envelopeFrom = (
-          parsed.from?.value?.[0]?.address ?? parsed.from?.text ?? '(none)'
+          parsed.from?.value?.[0]?.address ??
+          parsed.from?.text ??
+          '(none)'
         ).trim();
         console.log('envelope.from:', envelopeFrom);
         const text = parsed.text ?? '';
         const linkMatches = linkify.match(text) ?? [];
         const bookmarkUrls = linkMatches.map((m) => m.url);
-        console.log('bookmark email:', bookmarkUrls.length > 0 ? bookmarkUrls : '(no links)');
+        console.log(
+          'bookmark url:',
+          bookmarkUrls.length > 0 ? bookmarkUrls : '(no links)',
+        );
       } catch (err) {
         console.log('envelope.from: (parse error)', err);
-        console.log('bookmark email: (parse error)');
+        console.log('bookmark url: (parse error)');
       }
     } else {
       console.log('envelope.from: (none, no raw MIME to parse)');
-      console.log('bookmark email: (none, no raw MIME to parse)');
+      console.log('bookmark url: (none, no raw MIME to parse)');
     }
 
     this.logFiles(files);
