@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { simpleParser } from 'mailparser';
 
 export interface WebhookUploadedFile {
   fieldname: string;
@@ -9,17 +10,11 @@ export interface WebhookUploadedFile {
 
 @Injectable()
 export class EmailService {
-  private truncate(str: unknown, max = 200): string {
-    if (str == null) return '';
-    const s = String(str);
-    return s.length <= max ? s : s.slice(0, max) + '...';
-  }
-
-  logWebhookData(
+  async logWebhookData(
     data: any,
     files: WebhookUploadedFile[] = [],
     contentType?: string,
-  ) {
+  ): Promise<void> {
     const ts = new Date().toISOString();
     console.log('\n=== SendGrid Inbound Parse Webhook ===');
     console.log('Timestamp:', ts);
@@ -28,39 +23,37 @@ export class EmailService {
     }
 
     if (data == null || typeof data !== 'object') {
-      console.log('[熱資料] (data 非物件) Received:', data);
-      console.log('[冷資料] (無 raw MIME)');
+      console.log('[Cold] No object received:', data);
       this.logFiles(files);
       console.log('==========================================\n');
       return;
     }
 
-    // 熱資料：envelope.from、text（常用、精簡）
-    console.log('\n--- 熱資料 ---');
-    let envelopeFrom: string | undefined;
-    if (data.envelope != null) {
-      try {
-        const envelope =
-          typeof data.envelope === 'string'
-            ? JSON.parse(data.envelope)
-            : data.envelope;
-        envelopeFrom = envelope?.from;
-        console.log('envelope.from:', envelopeFrom ?? '(無)');
-      } catch {
-        console.log('envelope.from: (parse 失敗)', data.envelope);
-      }
-    } else {
-      console.log('envelope.from: (無)');
-    }
-    console.log('text:', data.text != null ? data.text : '(無)');
-
-    // 冷資料：完整 raw MIME（SendGrid 欄位名為 email）
-    console.log('\n--- 冷資料（完整 raw MIME）---');
+    // Cold data: full raw MIME (SendGrid field: email)
     const rawMime = data.email;
+    console.log('\n--- Cold data (full raw MIME) ---');
     if (rawMime != null && rawMime !== '') {
       console.log(rawMime);
     } else {
-      console.log('(無 email 欄位或為空)');
+      console.log('(no email field or empty)');
+    }
+
+    // Hot data: envelope.from, text (decoded from cold data via mailparser)
+    console.log('\n--- Hot data (parsed from raw MIME via mailparser) ---');
+    if (rawMime != null && rawMime !== '') {
+      try {
+        const parsed = await simpleParser(rawMime);
+        const envelopeFrom =
+          parsed.from?.value?.[0]?.address ?? parsed.from?.text ?? '(none)';
+        console.log('envelope.from:', envelopeFrom);
+        console.log('text:', parsed.text ?? '(none)');
+      } catch (err) {
+        console.log('envelope.from: (parse error)', err);
+        console.log('text: (parse error)');
+      }
+    } else {
+      console.log('envelope.from: (none, no raw MIME to parse)');
+      console.log('text: (none, no raw MIME to parse)');
     }
 
     this.logFiles(files);

@@ -68,7 +68,7 @@ export class EmailController {
     @UploadedFiles() files?: WebhookUploadedFile[],
   ) {
     const contentType = req.headers['content-type'] ?? '(none)';
-    this.emailService.logWebhookData(data ?? {}, files ?? [], contentType);
+    await this.emailService.logWebhookData(data ?? {}, files ?? [], contentType);
 
     return {
       success: true,
