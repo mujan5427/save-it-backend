@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { simpleParser } from 'mailparser';
-import linkifyIt from 'linkify-it';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const linkifyIt = require('linkify-it');
 
 export interface WebhookUploadedFile {
   fieldname: string;
