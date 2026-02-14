@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/mujan5427/save-it-backend/compare/v1.2.0...v1.2.1) (2026-02-14)
+
+
+### Bug Fixes
+
+* **email:** update linkify-it import to use require syntax ([66d280e](https://github.com/mujan5427/save-it-backend/commit/66d280e7f8825453d720ec4586213b9b548f06a0))
+
 # [1.2.0](https://github.com/mujan5427/save-it-backend/compare/v1.1.0...v1.2.0) (2026-02-14)
 
 
