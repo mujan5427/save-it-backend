@@ -7,11 +7,11 @@ This project uses **Prisma** for schema and migrations, and **Supabase** as the 
 1. Copy `.env.example` to `.env` and set:
    - `DATABASE_URL` – Supabase Postgres connection string (use direct connection, port 5432, for migrations and app)
 
-2. Install and generate client:
+2. Install (Prisma Client is generated automatically via `postinstall`):
    ```bash
    pnpm install
-   pnpm prisma:generate
    ```
+   Or run manually: `pnpm prisma:generate`
 
 3. Apply migrations (first time or after pulling new migrations):
    ```bash
@@ -37,6 +37,12 @@ This project uses **Prisma** for schema and migrations, and **Supabase** as the 
 - **Schema:** `prisma/schema.prisma` – edit models here.
 - **Migrations:** `prisma/migrations/` – each migration has a `migration.sql`; do not edit applied migrations.
 - After changing `schema.prisma`, run `prisma migrate dev --name your_change` to create a new migration, then commit the new folder under `migrations/`.
+
+## Deploy
+
+- **postinstall** runs `prisma generate` after every `pnpm install`, so the generated `.prisma/client` is present before `node dist/main.js`.
+- **Dockerfile** production stage copies `prisma/`, installs deps (including `prisma` CLI), runs `prisma generate`, then copies `dist/`. Ensure `DATABASE_URL` is set in the deploy environment.
+- **Render / other platforms:** Build command should run `pnpm install` and `pnpm run build` (build already includes `prisma generate`). If the platform only installs production deps, `prisma` is in `dependencies` so `postinstall` can run.
 
 ## Supabase
 

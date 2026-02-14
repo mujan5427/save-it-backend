@@ -26,11 +26,15 @@ RUN corepack enable && corepack prepare pnpm@latest --activate
 
 WORKDIR /app
 
-# Copy package files
+# Copy package files and Prisma schema (required for prisma generate)
 COPY package.json pnpm-lock.yaml ./
+COPY prisma ./prisma
 
-# Install production dependencies only
+# Install production dependencies only (includes prisma for generate)
 RUN pnpm install --prod --frozen-lockfile
+
+# Generate Prisma Client so .prisma/client is available at runtime
+RUN pnpm prisma generate
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
