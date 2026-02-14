@@ -124,57 +124,18 @@ GET /telegram/id?data={"update_id":123456789,"message":{"message_id":1,"from":{"
 }
 ```
 
-### 3. 取得第三方帳號綁定網址
-
-**端點：** `GET /platforms/binding-url?platform=telegram&platformId=987654321`
-
-**描述：** 根據平台類型和用戶 ID 生成綁定網址
-
-**請求參數：**
-
-- `platform` (string): 第三方平台類型，支援：telegram, discord, slack, line, whatsapp
-- `platformId` (number): 第三方平台用戶 ID
-
-**支援的平台：**
-
-- `telegram` - Telegram 平台
-- `discord` - Discord 平台
-- `slack` - Slack 平台
-- `line` - LINE 平台
-- `whatsapp` - WhatsApp 平台
-
-**請求範例：**
-
-```
-GET /platforms/binding-url?platform=telegram&platformId=987654321
-GET /platforms/binding-url?platform=discord&platformId=123456789
-GET /platforms/binding-url?platform=slack&platformId=456789123
-```
-
-**回應範例：**
-
-```json
-{
-  "bindingUrl": "https://your-domain.com/binding?platform=telegram&platform_id=987654321"
-}
-```
-
 ## 使用方式
 
-1. 確保環境變數 `FRONTEND_URL` 已正確設定
-2. 啟動應用程式：`npm run start:dev`
-3. 訪問 Swagger 文檔：`http://localhost:3000/api` 查看完整的 API 文檔
-4. 使用上述端點進行測試
+1. 啟動應用程式：`npm run start:dev`
+2. 訪問 Swagger 文檔：`http://localhost:3000/api` 查看完整的 API 文檔
+3. 使用上述端點進行測試
 
 ## 錯誤處理
 
-- 如果缺少 `FRONTEND_URL` 環境變數，會回傳 400 錯誤
 - 如果缺少 `TELEGRAM_WEBHOOK_SECRET_TOKEN` 環境變數，會回傳 401 錯誤
 - 如果 `X-Telegram-Bot-Api-Secret-Token` header 缺失或無效，會回傳 401 錯誤
 - 如果 `data` 參數不是有效的 JSON 格式，會回傳 400 錯誤
 - 如果 Telegram Webhook 資料格式不正確或缺少訊息資料，會回傳 400 錯誤
-- 如果 `platform` 或 `platformId` 參數無效，會回傳 400 錯誤
-- 如果 `platform` 不在支援的列表中，會回傳 400 錯誤
 - 如果收到不支援的命令類型，會回傳 `{ "message": "不支援的命令類型" }`
 
 ## 架構說明
