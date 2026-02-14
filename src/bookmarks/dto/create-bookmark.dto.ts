@@ -1,30 +1,39 @@
-import { IsString, IsOptional, IsObject } from 'class-validator';
+import { IsString, IsOptional, IsEmail, IsUrl } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBookmarkDto {
   @ApiProperty({
-    description: '書籤的 URL',
+    description: '書籤 URL',
     example: 'https://example.com',
+  })
+  @IsString()
+  @IsUrl()
+  url: string;
+
+  @ApiProperty({
+    description: '建立者 Email',
+    example: 'user@example.com',
+  })
+  @IsString()
+  @IsEmail()
+  creator_email: string;
+
+  @ApiProperty({
+    description: '封面圖片 URL',
+    example: 'https://example.com/cover.jpg',
     required: false,
   })
   @IsString()
   @IsOptional()
-  url?: string;
+  @IsUrl()
+  cover_photo_url?: string;
 
   @ApiProperty({
-    description: 'Telegram 訊息資料',
-    required: false,
-  })
-  @IsObject()
-  @IsOptional()
-  telegramMessage?: any;
-
-  @ApiProperty({
-    description: '文字內容，如果包含有效的 URL 將被提取',
-    example: 'Check out https://example.com for more info',
+    description: '書籤標題',
+    example: 'My Bookmark',
     required: false,
   })
   @IsString()
   @IsOptional()
-  text?: string;
+  title?: string;
 }

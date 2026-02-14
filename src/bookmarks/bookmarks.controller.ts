@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Delete, Body, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
@@ -22,15 +22,41 @@ export class BookmarksController {
     return this.bookmarksService.getCategories();
   }
 
-  @ApiOperation({ summary: '創建新書籤（只需要 URL）' })
+  @ApiOperation({
+    summary: '創建新書籤',
+    description: '必填：url、creator_email；選填：cover_photo_url、title。回應僅包含是否成功。',
+  })
+  @ApiBody({
+    type: CreateBookmarkDto,
+    description: '書籤資料',
+    examples: {
+      minimal: {
+        summary: '僅必填',
+        value: {
+          url: 'https://example.com',
+          creator_email: 'user@example.com',
+        },
+      },
+      full: {
+        summary: '含選填',
+        value: {
+          url: 'https://example.com/article',
+          creator_email: 'user@example.com',
+          cover_photo_url: 'https://example.com/cover.jpg',
+          title: 'My Bookmark',
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 201,
     description: '書籤創建成功',
-    schema: {
-      example: {
-        url: 'https://example.com',
-      },
-    },
+    schema: { example: { success: true } },
+  })
+  @ApiResponse({
+    status: 400,
+    description: '請求參數錯誤或創建失敗',
+    schema: { example: { success: false, message: 'Invalid URL' } },
   })
   @Post()
   createBookmark(@Body() createBookmarkDto: CreateBookmarkDto) {

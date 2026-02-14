@@ -15,18 +15,6 @@ export class BookmarksService {
     }
   }
 
-  private extractUrlFromText(text: string): string | null {
-    // URL 正則表達式
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const matches = text.match(urlRegex);
-
-    if (matches && matches.length > 0) {
-      // 返回第一個匹配的 URL
-      return matches[0];
-    }
-    return null;
-  }
-
   async createCategory(name: string) {
     const { data, error } = await this.supabaseService
       .getClient()
@@ -50,48 +38,31 @@ export class BookmarksService {
     return data;
   }
 
-  async createBookmark(createBookmarkDto: CreateBookmarkDto) {
-    // 將資料轉換成物件
-    const data = JSON.parse(JSON.stringify(createBookmarkDto));
-    console.log('[Log] createBookmarkDto', data);
-
-    // 檢查是否有 telegramMessage 或直接有 message
-    const message = data.telegramMessage || data.message;
-    const chatId = message?.chat?.id || null;
-    const text = data.text || message?.text;
-
-    // 檢查 text 是否為有效的 URL
-    if (!text || !this.isValidUrl(text)) {
-      return { message: 'No valid URL found' };
+  async createBookmark(createBookmarkDto: CreateBookmarkDto): Promise<{ success: true } | { success: false; message: string }> {
+    if (!this.isValidUrl(createBookmarkDto.url)) {
+      return { success: false, message: 'Invalid URL' };
     }
 
-    // 如果是有效的 URL，儲存到資料庫
-    const { data: bookmarkData, error } = await this.supabaseService
+    const row: Record<string, unknown> = {
+      url: createBookmarkDto.url,
+      creator_email: createBookmarkDto.creator_email,
+    };
+    if (createBookmarkDto.cover_photo_url != null && createBookmarkDto.cover_photo_url !== '') {
+      row.cover_photo_url = createBookmarkDto.cover_photo_url;
+    }
+    if (createBookmarkDto.title != null && createBookmarkDto.title !== '') {
+      row.title = createBookmarkDto.title;
+    }
+
+    const { error } = await this.supabaseService
       .getClient()
       .from('bookmarks')
-      .insert([{ url: text }])
-      .select()
-      .single();
+      .insert([row]);
 
-    console.log('[Log] Bookmark created:', bookmarkData);
-
-    if (error) throw error;
-    else if (chatId) {
-      // 回傳訊息到指定 chat id 的聊天室
-      const telegramToken = process.env.TELEGRAM_BOT_TOKEN;
-      if (telegramToken) {
-        const sendMessageUrl = `https://api.telegram.org/bot${telegramToken}/sendMessage`;
-        await fetch(sendMessageUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: `已成功儲存書籤！\n${text}`,
-          }),
-        });
-      }
+    if (error) {
+      return { success: false, message: error.message };
     }
-    return bookmarkData;
+    return { success: true };
   }
 
   async removeBookmark(id: string) {

@@ -59,10 +59,10 @@ export class TelegramService {
       // 執行 /gettelegramuserid 邏輯
       return await this.extractTelegramId(webhookData as TelegramWebhookDto);
     } else if (this.isValidUrl(text)) {
-      // 執行網址邏輯（與 POST /bookmarks 相同）
+      const fromId = webhookData.message.from?.id ?? 0;
       return await this.bookmarksService.createBookmark({
-        telegramMessage: webhookData.message,
-        text: text,
+        url: text,
+        creator_email: `telegram-${fromId}@telegram.user`,
       });
     } else {
       return { message: '不支援的命令類型' };
