@@ -3,7 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { BookmarksModule } from './bookmarks/bookmarks.module';
-import { TelegramModule } from './telegram/telegram.module';
 import { PlatformsModule } from './platforms/platforms.module';
 import { EmailModule } from './email/email.module';
 
@@ -14,7 +13,6 @@ import { EmailModule } from './email/email.module';
       envFilePath: '.env',
     }),
     BookmarksModule,
-    TelegramModule,
     PlatformsModule,
     EmailModule,
   ],
