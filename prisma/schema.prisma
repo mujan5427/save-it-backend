@@ -1,0 +1,32 @@
+// Prisma schema – DB is Supabase (PostgreSQL).
+// Use DATABASE_URL with Supabase Postgres connection string.
+// https://supabase.com/docs/guides/database/connecting-to-postgres
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  @@map("categories")
+}
+
+model Bookmark {
+  id             String   @id @default(uuid())
+  url            String
+  creator_email  String
+  cover_photo_url String?
+  title          String?
+  createdAt      DateTime @default(now())
+
+  @@map("bookmarks")
+}

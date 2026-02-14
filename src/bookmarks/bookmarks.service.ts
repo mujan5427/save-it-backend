@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
 @Injectable()
 export class BookmarksService {
-  constructor(private readonly supabaseService: SupabaseService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private isValidUrl(url: string): boolean {
     try {
@@ -16,63 +16,45 @@ export class BookmarksService {
   }
 
   async createCategory(name: string) {
-    const { data, error } = await this.supabaseService
-      .getClient()
-      .from('categories')
-      .insert([{ name }])
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
+    return this.prisma.category.create({
+      data: { name },
+    });
   }
 
   async getCategories() {
-    const { data, error } = await this.supabaseService
-      .getClient()
-      .from('categories')
-      .select('*')
-      .order('name');
-
-    if (error) throw error;
-    return data;
+    return this.prisma.category.findMany({
+      orderBy: { name: 'asc' },
+    });
   }
 
-  async createBookmark(createBookmarkDto: CreateBookmarkDto): Promise<{ success: true } | { success: false; message: string }> {
+  async createBookmark(
+    createBookmarkDto: CreateBookmarkDto,
+  ): Promise<{ success: true } | { success: false; message: string }> {
     if (!this.isValidUrl(createBookmarkDto.url)) {
       return { success: false, message: 'Invalid URL' };
     }
 
-    const row: Record<string, unknown> = {
-      url: createBookmarkDto.url,
-      creator_email: createBookmarkDto.creator_email,
-    };
-    if (createBookmarkDto.cover_photo_url != null && createBookmarkDto.cover_photo_url !== '') {
-      row.cover_photo_url = createBookmarkDto.cover_photo_url;
+    try {
+      await this.prisma.bookmark.create({
+        data: {
+          url: createBookmarkDto.url,
+          creator_email: createBookmarkDto.creator_email,
+          cover_photo_url:
+            createBookmarkDto.cover_photo_url?.trim() || undefined,
+          title: createBookmarkDto.title?.trim() || undefined,
+        },
+      });
+      return { success: true };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      return { success: false, message };
     }
-    if (createBookmarkDto.title != null && createBookmarkDto.title !== '') {
-      row.title = createBookmarkDto.title;
-    }
-
-    const { error } = await this.supabaseService
-      .getClient()
-      .from('bookmarks')
-      .insert([row]);
-
-    if (error) {
-      return { success: false, message: error.message };
-    }
-    return { success: true };
   }
 
   async removeBookmark(id: string) {
-    const { error } = await this.supabaseService
-      .getClient()
-      .from('bookmarks')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
+    await this.prisma.bookmark.delete({
+      where: { id },
+    });
     return { message: 'Bookmark removed successfully' };
   }
 }
