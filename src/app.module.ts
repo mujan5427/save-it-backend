@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { PlatformsModule } from './platforms/platforms.module';
 import { EmailModule } from './email/email.module';
+import { InternalModule } from './internal/internal.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { EmailModule } from './email/email.module';
     BookmarksModule,
     PlatformsModule,
     EmailModule,
+    InternalModule,
   ],
   controllers: [AppController],
   providers: [AppService],

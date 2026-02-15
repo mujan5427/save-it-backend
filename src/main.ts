@@ -13,6 +13,7 @@ async function bootstrap() {
     .setVersion('1.0')
     .addTag('bookmarks')
     .addTag('email')
+    .addTag('internal')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
