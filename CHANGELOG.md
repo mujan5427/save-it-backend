@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/mujan5427/save-it-backend/compare/v1.7.0...v1.8.0) (2026-02-15)
+
+
+### Features
+
+* **email:** enhance logging in EmailService for text and HTML previews ([8217331](https://github.com/mujan5427/save-it-backend/commit/82173315343a2968fe75558ee22045b2c81f0888))
+
 # [1.7.0](https://github.com/mujan5427/save-it-backend/compare/v1.6.0...v1.7.0) (2026-02-15)
 
 
