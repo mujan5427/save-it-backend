@@ -1,3 +1,10 @@
+# [1.9.0](https://github.com/mujan5427/save-it-backend/compare/v1.8.1...v1.9.0) (2026-02-15)
+
+
+### Features
+
+* **bookmarks:** enhance bookmark creation response and logging ([6fac280](https://github.com/mujan5427/save-it-backend/commit/6fac280aac2b523fe7306122f48af11997775fc6))
+
 ## [1.8.1](https://github.com/mujan5427/save-it-backend/compare/v1.8.0...v1.8.1) (2026-02-15)
 
 
