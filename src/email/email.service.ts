@@ -57,7 +57,10 @@ export class EmailService {
     console.log('\n--- Cold data (raw MIME) ---');
     if (rawMime != null && rawMime !== '') {
       const len = typeof rawMime === 'string' ? rawMime.length : 0;
-      const preview = typeof rawMime === 'string' ? rawMime.slice(0, 200).replace(/\r?\n/g, ' ') : '';
+      const preview =
+        typeof rawMime === 'string'
+          ? rawMime.slice(0, 200).replace(/\r?\n/g, ' ')
+          : '';
       console.log('length:', len, 'bytes');
       console.log('preview:', preview + (len > 200 ? '...' : ''));
     } else {
@@ -77,9 +80,21 @@ export class EmailService {
         console.log('envelope.from:', envelopeFrom);
         const text = parsed.text ?? '';
         const html = parsed.html ?? '';
-        const maxPreview = 500;
-        console.log('text:', text ? text.slice(0, maxPreview) + (text.length > maxPreview ? '...' : '') : '(empty)');
-        console.log('html:', html ? html.slice(0, maxPreview) + (html.length > maxPreview ? '...' : '') : '(empty)');
+        const maxPreview = 10000;
+        console.log(
+          'text:',
+          text
+            ? text.slice(0, maxPreview) +
+                (text.length > maxPreview ? '...' : '')
+            : '(empty)',
+        );
+        console.log(
+          'html:',
+          html
+            ? html.slice(0, maxPreview) +
+                (html.length > maxPreview ? '...' : '')
+            : '(empty)',
+        );
         const bookmarkUrls = extractUrlsFromTextAndHtml(text, html);
         console.log(
           'bookmark url:',
