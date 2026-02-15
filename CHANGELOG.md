@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/mujan5427/save-it-backend/compare/v1.3.3...v1.4.0) (2026-02-15)
+
+
+### Features
+
+* **prisma:** add OgStatus enum and og_status field to Bookmark model ([8df4a76](https://github.com/mujan5427/save-it-backend/commit/8df4a7650e63d1f364cb61dff2e0f578ad3700e9))
+
 ## [1.3.3](https://github.com/mujan5427/save-it-backend/compare/v1.3.2...v1.3.3) (2026-02-15)
 
 ## [1.3.2](https://github.com/mujan5427/save-it-backend/compare/v1.3.1...v1.3.2) (2026-02-14)
