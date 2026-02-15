@@ -20,12 +20,20 @@ model Category {
   @@map("categories")
 }
 
+enum OgStatus {
+  pending    // 已建立書籤，尚未處理
+  processing // Worker 正在抓取
+  done       // 抓取成功
+  error      // 抓取失敗
+}
+
 model Bookmark {
   id             String   @id @default(uuid())
   url            String
   creator_email  String
   cover_photo_url String?
   title          String?
+  og_status     OgStatus @default(pending)
   createdAt      DateTime @default(now())
 
   @@map("bookmarks")
