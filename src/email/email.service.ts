@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { simpleParser } from 'mailparser';
+import { BookmarksService } from '../bookmarks/bookmarks.service';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const linkifyIt = require('linkify-it');
 
@@ -14,6 +15,8 @@ const linkify = linkifyIt();
 
 @Injectable()
 export class EmailService {
+  constructor(private readonly bookmarksService: BookmarksService) {}
+
   async logWebhookData(
     data: any,
     files: WebhookUploadedFile[] = [],
@@ -60,6 +63,19 @@ export class EmailService {
           'bookmark url:',
           bookmarkUrls.length > 0 ? bookmarkUrls : '(no links)',
         );
+
+        // 建立書籤：每個 URL 一筆，共用 envelopeFrom 作為 creator_email
+        if (bookmarkUrls.length > 0 && envelopeFrom !== '(none)') {
+          for (const url of bookmarkUrls) {
+            const result = await this.bookmarksService.createBookmark({
+              url,
+              creator_email: envelopeFrom,
+            });
+            if (!result.success) {
+              console.log('[Bookmark] create failed for', url, result.message);
+            }
+          }
+        }
       } catch (err) {
         console.log('envelope.from: (parse error)', err);
         console.log('bookmark url: (parse error)');
