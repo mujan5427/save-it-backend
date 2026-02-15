@@ -108,7 +108,9 @@ export class EmailService {
               url,
               creator_email: envelopeFrom,
             });
-            if (!result.success) {
+            if (result.success) {
+              console.log('[Bookmark] created bookmark id:', result.id, 'url:', url);
+            } else {
               console.log('[Bookmark] create failed for', url, result.message);
             }
           }

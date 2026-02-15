@@ -31,19 +31,20 @@ export class BookmarksService {
 
   async createBookmark(
     createBookmarkDto: CreateBookmarkDto,
-  ): Promise<{ success: true } | { success: false; message: string }> {
+  ): Promise<{ success: true; id: string } | { success: false; message: string }> {
     if (!this.isValidUrl(createBookmarkDto.url)) {
       return { success: false, message: 'Invalid URL' };
     }
 
     try {
-      await this.prisma.bookmark.create({
+      const bookmark = await this.prisma.bookmark.create({
         data: {
           url: createBookmarkDto.url,
           creator_email: createBookmarkDto.creator_email,
         },
       });
-      return { success: true };
+      console.log('[BookmarksService] created bookmark id:', bookmark.id);
+      return { success: true, id: bookmark.id };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       return { success: false, message };

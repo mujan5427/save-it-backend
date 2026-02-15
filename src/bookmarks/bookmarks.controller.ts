@@ -42,7 +42,7 @@ export class BookmarksController {
   @ApiResponse({
     status: 201,
     description: '書籤創建成功',
-    schema: { example: { success: true } },
+    schema: { example: { success: true, id: '550e8400-e29b-41d4-a716-446655440000' } },
   })
   @ApiResponse({
     status: 400,
