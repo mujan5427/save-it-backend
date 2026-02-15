@@ -13,6 +13,22 @@ export interface WebhookUploadedFile {
 
 const linkify = linkifyIt();
 
+/** 從純文字或 HTML 中擷取所有 URL，合併後去重（保留順序） */
+function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
+  const fromText = linkify.match(text ?? '') ?? [];
+  const fromHtml = linkify.match(html ?? '') ?? [];
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  for (const m of [...fromText, ...fromHtml]) {
+    const u = m.url;
+    if (!seen.has(u)) {
+      seen.add(u);
+      urls.push(u);
+    }
+  }
+  return urls;
+}
+
 @Injectable()
 export class EmailService {
   constructor(private readonly bookmarksService: BookmarksService) {}
@@ -36,11 +52,14 @@ export class EmailService {
       return;
     }
 
-    // Cold data: full raw MIME (SendGrid field: email)
+    // Cold data: raw MIME summary (avoid logging full body to prevent buffer/log overflow)
     const rawMime = data.email;
-    console.log('\n--- Cold data (full raw MIME) ---');
+    console.log('\n--- Cold data (raw MIME) ---');
     if (rawMime != null && rawMime !== '') {
-      console.log(rawMime);
+      const len = typeof rawMime === 'string' ? rawMime.length : 0;
+      const preview = typeof rawMime === 'string' ? rawMime.slice(0, 200).replace(/\r?\n/g, ' ') : '';
+      console.log('length:', len, 'bytes');
+      console.log('preview:', preview + (len > 200 ? '...' : ''));
     } else {
       console.log('(no email field or empty)');
     }
@@ -57,8 +76,8 @@ export class EmailService {
         ).trim();
         console.log('envelope.from:', envelopeFrom);
         const text = parsed.text ?? '';
-        const linkMatches = linkify.match(text) ?? [];
-        const bookmarkUrls = linkMatches.map((m) => m.url);
+        const html = parsed.html ?? '';
+        const bookmarkUrls = extractUrlsFromTextAndHtml(text, html);
         console.log(
           'bookmark url:',
           bookmarkUrls.length > 0 ? bookmarkUrls : '(no links)',
