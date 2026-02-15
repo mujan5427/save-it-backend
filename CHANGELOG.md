@@ -1,3 +1,10 @@
+## [1.11.2](https://github.com/mujan5427/save-it-backend/compare/v1.11.1...v1.11.2) (2026-02-15)
+
+
+### Bug Fixes
+
+* **email:** handle UTF-8 BOM in URL extraction ([17adaa3](https://github.com/mujan5427/save-it-backend/commit/17adaa331c6b94053ed081fc8c1b34b48675675b))
+
 ## [1.11.1](https://github.com/mujan5427/save-it-backend/compare/v1.11.0...v1.11.1) (2026-02-15)
 
 
