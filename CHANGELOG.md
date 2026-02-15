@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/mujan5427/save-it-backend/compare/v1.9.0...v1.10.0) (2026-02-15)
+
+
+### Features
+
+* **cloudflare:** add Cloudflare Queue integration for bookmark messaging ([dbccf08](https://github.com/mujan5427/save-it-backend/commit/dbccf086c9ff430b0299b1bb12f27f9a77eec094))
+
 # [1.9.0](https://github.com/mujan5427/save-it-backend/compare/v1.8.1...v1.9.0) (2026-02-15)
 
 
