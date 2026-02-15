@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/mujan5427/save-it-backend/compare/v1.4.0...v1.5.0) (2026-02-15)
+
+
+### Features
+
+* **internal:** add internal bookmarks controller and update bookmark OG data functionality ([b8eafc0](https://github.com/mujan5427/save-it-backend/commit/b8eafc089db534feba5dab9d68f61915bdce4c9b))
+
 # [1.4.0](https://github.com/mujan5427/save-it-backend/compare/v1.3.3...v1.4.0) (2026-02-15)
 
 
