@@ -31,6 +31,16 @@
 $ pnpm install
 ```
 
+### Environment (optional): Cloudflare Queues
+
+To push bookmark messages to a Cloudflare Queue (e.g. for async OG processing), set in `.env`:
+
+- `CF_ACCOUNT_ID` – Cloudflare account ID
+- `CF_QUEUE_ID` – Target queue ID (from Dashboard or wrangler)
+- `CF_QUEUES_API_TOKEN` – API token with **Queues Edit** permission
+
+If any of these are missing, the app will skip sending to the queue and continue normally.
+
 ## Compile and run the project
 
 ```bash

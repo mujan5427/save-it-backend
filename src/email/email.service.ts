@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { simpleParser } from 'mailparser';
 import { BookmarksService } from '../bookmarks/bookmarks.service';
+import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const linkifyIt = require('linkify-it');
 
@@ -31,7 +32,10 @@ function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
 
 @Injectable()
 export class EmailService {
-  constructor(private readonly bookmarksService: BookmarksService) {}
+  constructor(
+    private readonly bookmarksService: BookmarksService,
+    private readonly cloudflareQueueService: CloudflareQueueService,
+  ) {}
 
   async logWebhookData(
     data: any,
@@ -110,6 +114,9 @@ export class EmailService {
             });
             if (result.success) {
               console.log('[Bookmark] created bookmark id:', result.id, 'url:', url);
+              this.cloudflareQueueService
+                .sendBookmarkMessage({ bookmarkId: result.id, url })
+                .catch((err) => console.error('[Queue] send failed', err));
             } else {
               console.log('[Bookmark] create failed for', url, result.message);
             }

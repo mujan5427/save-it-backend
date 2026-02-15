@@ -7,6 +7,7 @@ import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { PlatformsModule } from './platforms/platforms.module';
 import { EmailModule } from './email/email.module';
 import { InternalModule } from './internal/internal.module';
+import { CloudflareQueueModule } from './cloudflare-queue/cloudflare-queue.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { InternalModule } from './internal/internal.module';
     PlatformsModule,
     EmailModule,
     InternalModule,
+    CloudflareQueueModule,
   ],
   controllers: [AppController],
   providers: [AppService],
