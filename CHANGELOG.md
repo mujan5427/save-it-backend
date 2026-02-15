@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/mujan5427/save-it-backend/compare/v1.5.0...v1.6.0) (2026-02-15)
+
+
+### Features
+
+* **email:** integrate BookmarksModule and enhance EmailService for bookmark creation ([b51e72c](https://github.com/mujan5427/save-it-backend/commit/b51e72c4ae336011b40fad8f754d1c0819c09462))
+
 # [1.5.0](https://github.com/mujan5427/save-it-backend/compare/v1.4.0...v1.5.0) (2026-02-15)
 
 
