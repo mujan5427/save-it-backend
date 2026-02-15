@@ -27,7 +27,15 @@ export class CloudflareQueueService {
         body: JSON.stringify({ body: payload }),
       });
 
-      if (!res.ok) {
+      if (res.ok) {
+        const text = await res.text();
+        console.log(
+          '[Queue] send success',
+          JSON.stringify(payload),
+          res.status,
+          text.slice(0, 500),
+        );
+      } else {
         const text = await res.text();
         console.error(
           '[Queue] send failed',
