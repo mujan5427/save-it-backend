@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/mujan5427/save-it-backend/compare/v1.6.0...v1.7.0) (2026-02-15)
+
+
+### Features
+
+* **email:** add URL extraction function to EmailService ([5f22fa7](https://github.com/mujan5427/save-it-backend/commit/5f22fa7fba857713dfcf14c63bf07f99d7a42964))
+
 # [1.6.0](https://github.com/mujan5427/save-it-backend/compare/v1.5.0...v1.6.0) (2026-02-15)
 
 
