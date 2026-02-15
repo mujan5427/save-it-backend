@@ -14,15 +14,20 @@ export interface WebhookUploadedFile {
 
 const linkify = linkifyIt();
 
-/** 移除 UTF-8 BOM 等前綴，避免 linkify-it 無法辨識行首 URL（如從 iPhone 寄出的郵件） */
-function stripBom(s: string): string {
-  return (s ?? '').replace(/^\uFEFF/, '');
+/** 正規化為字串並移除 UTF-8 BOM，避免 linkify-it 無法辨識行首 URL（parsed.text 可能為 Buffer） */
+function normalizeForLinkify(s: unknown): string {
+  let str: string;
+  if (s == null) str = '';
+  else if (typeof s === 'string') str = s;
+  else if (Buffer.isBuffer(s)) str = s.toString('utf8');
+  else str = String(s);
+  return str.replace(/^\uFEFF/, '');
 }
 
 /** 從純文字或 HTML 中擷取所有 URL，合併後去重（保留順序） */
 function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
-  const fromText = linkify.match(stripBom(text)) ?? [];
-  const fromHtml = linkify.match(stripBom(html)) ?? [];
+  const fromText = linkify.match(normalizeForLinkify(text)) ?? [];
+  const fromHtml = linkify.match(normalizeForLinkify(html)) ?? [];
   const seen = new Set<string>();
   const urls: string[] = [];
   for (const m of [...fromText, ...fromHtml]) {
@@ -118,7 +123,12 @@ export class EmailService {
               creator_email: envelopeFrom,
             });
             if (result.success) {
-              console.log('[Bookmark] created bookmark id:', result.id, 'url:', url);
+              console.log(
+                '[Bookmark] created bookmark id:',
+                result.id,
+                'url:',
+                url,
+              );
               this.cloudflareQueueService
                 .sendBookmarkMessage({ bookmarkId: result.id, url })
                 .catch((err) => console.error('[Queue] send failed', err));
