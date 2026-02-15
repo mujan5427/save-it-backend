@@ -1,3 +1,10 @@
+## [1.11.1](https://github.com/mujan5427/save-it-backend/compare/v1.11.0...v1.11.1) (2026-02-15)
+
+
+### Bug Fixes
+
+* **cloudflare:** improve logging for successful Cloudflare Queue sends ([41010f7](https://github.com/mujan5427/save-it-backend/commit/41010f7cd9a7856e7e17c048d96deca57d809aa6))
+
 # [1.11.0](https://github.com/mujan5427/save-it-backend/compare/v1.10.0...v1.11.0) (2026-02-15)
 
 
