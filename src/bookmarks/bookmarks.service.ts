@@ -39,9 +39,6 @@ export class BookmarksService {
         data: {
           url: createBookmarkDto.url,
           creator_email: createBookmarkDto.creator_email,
-          cover_photo_url:
-            createBookmarkDto.cover_photo_url?.trim() || undefined,
-          title: createBookmarkDto.title?.trim() || undefined,
         },
       });
       return { success: true };
