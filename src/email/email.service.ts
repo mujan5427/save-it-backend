@@ -14,10 +14,15 @@ export interface WebhookUploadedFile {
 
 const linkify = linkifyIt();
 
+/** 移除 UTF-8 BOM 等前綴，避免 linkify-it 無法辨識行首 URL（如從 iPhone 寄出的郵件） */
+function stripBom(s: string): string {
+  return (s ?? '').replace(/^\uFEFF/, '');
+}
+
 /** 從純文字或 HTML 中擷取所有 URL，合併後去重（保留順序） */
 function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
-  const fromText = linkify.match(text ?? '') ?? [];
-  const fromHtml = linkify.match(html ?? '') ?? [];
+  const fromText = linkify.match(stripBom(text)) ?? [];
+  const fromHtml = linkify.match(stripBom(html)) ?? [];
   const seen = new Set<string>();
   const urls: string[] = [];
   for (const m of [...fromText, ...fromHtml]) {
