@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/mujan5427/save-it-backend/compare/v1.10.0...v1.11.0) (2026-02-15)
+
+
+### Features
+
+* **cloudflare:** add logging for Cloudflare Queue URL in service ([3d27c07](https://github.com/mujan5427/save-it-backend/commit/3d27c070760b389f5f71b2362c0d41667f1c0c46))
+
 # [1.10.0](https://github.com/mujan5427/save-it-backend/compare/v1.9.0...v1.10.0) (2026-02-15)
 
 
