@@ -15,6 +15,7 @@ export class CloudflareQueueService {
     }
 
     const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/queues/${queueId}/messages`;
+    console.log(`[Log] Cloudflare Queue URL: ${url}`);
 
     try {
       const res = await fetch(url, {
