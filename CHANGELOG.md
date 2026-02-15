@@ -1,3 +1,10 @@
+## [1.8.1](https://github.com/mujan5427/save-it-backend/compare/v1.8.0...v1.8.1) (2026-02-15)
+
+
+### Bug Fixes
+
+* **email:** improve logging for raw MIME and content previews ([630f606](https://github.com/mujan5427/save-it-backend/commit/630f6065d468a6c0193c75e46e6984b21bf23b3b))
+
 # [1.8.0](https://github.com/mujan5427/save-it-backend/compare/v1.7.0...v1.8.0) (2026-02-15)
 
 
