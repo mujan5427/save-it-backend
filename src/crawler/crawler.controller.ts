@@ -32,7 +32,10 @@ export class CrawlerController {
     examples: {
       default: {
         summary: '請求範例',
-        value: { url: 'https://example.com' },
+        value: {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          url: 'https://example.com',
+        },
       },
     },
   })
