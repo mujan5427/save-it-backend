@@ -3,7 +3,10 @@
 // https://supabase.com/docs/guides/database/connecting-to-postgres
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Render/Docker (Debian bookworm) needs OpenSSL 3.0 engine.
+  // Keeping "native" for local dev, plus explicit linux target for production.
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
