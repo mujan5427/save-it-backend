@@ -48,7 +48,7 @@ export class CrawlerService {
     try {
       const host = new URL(url).hostname.toLowerCase();
       isFacebook = host.includes('facebook.com');
-      isGoogle = host.includes('google.');
+      isGoogle = host.includes('google.') || host.endsWith('goo.gl');
     } catch {
       // 若 URL 解析失敗，就當作一般網站處理
     }
