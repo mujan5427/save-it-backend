@@ -1,3 +1,10 @@
+# [1.13.0](https://github.com/mujan5427/save-it-backend/compare/v1.12.5...v1.13.0) (2026-02-17)
+
+
+### Features
+
+* **crawler:** add internal secret guard and enhance API documentation ([bcc33ac](https://github.com/mujan5427/save-it-backend/commit/bcc33ac723fe9509307b36c50c217b3960fee2ef))
+
 ## [1.12.5](https://github.com/mujan5427/save-it-backend/compare/v1.12.4...v1.12.5) (2026-02-17)
 
 
