@@ -1,15 +1,18 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBody,
+  ApiHeader,
 } from '@nestjs/swagger';
 import { CrawlerService } from './crawler.service';
 import { CrawlMetaDto } from './dto/crawl-meta.dto';
+import { InternalSecretGuard } from '../internal/guards/internal-secret.guard';
 
 @ApiTags('crawler')
 @Controller('crawler')
+@UseGuards(InternalSecretGuard)
 export class CrawlerController {
   constructor(private readonly crawlerService: CrawlerService) {}
 
@@ -18,6 +21,11 @@ export class CrawlerController {
     summary: '爬取指定 URL 的 meta 與 title',
     description:
       '使用 Crawlee 的 PlaywrightCrawler 爬取給定網址；會跟隨導頁到最終目的地。若頁面存在 <link rel="canonical" href="..."> 則會再前往該 URL 的最終頁後才截取。回傳 finalUrl、title、以及所有 meta 元素。',
+  })
+  @ApiHeader({
+    name: 'x-internal-secret',
+    description: '內部 API 密鑰，與環境變數 INTERNAL_SECRET 一致',
+    required: true,
   })
   @ApiBody({
     type: CrawlMetaDto,
