@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/mujan5427/save-it-backend/compare/v1.13.0...v1.14.0) (2026-02-17)
+
+
+### Features
+
+* **crawler:** enhance meta crawling for special sites ([0c8a621](https://github.com/mujan5427/save-it-backend/commit/0c8a621738f645eeb29ba855378659b40d28bf54))
+
 # [1.13.0](https://github.com/mujan5427/save-it-backend/compare/v1.12.5...v1.13.0) (2026-02-17)
 
 
