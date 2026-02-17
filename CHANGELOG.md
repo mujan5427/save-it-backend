@@ -1,3 +1,10 @@
+## [1.14.1](https://github.com/mujan5427/save-it-backend/compare/v1.14.0...v1.14.1) (2026-02-17)
+
+
+### Bug Fixes
+
+* **crawler:** include bookmark ID in API example request ([d81d7ee](https://github.com/mujan5427/save-it-backend/commit/d81d7eeed589e9e8d85d560384839fd23a349f79))
+
 # [1.14.0](https://github.com/mujan5427/save-it-backend/compare/v1.13.0...v1.14.0) (2026-02-17)
 
 
