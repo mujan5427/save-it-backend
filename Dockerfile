@@ -29,6 +29,9 @@ RUN pnpm exec playwright install --with-deps chromium
 # Production stage
 FROM node:20-bookworm-slim
 
+# Crawlee Snapshotter needs `ps` for memory/CPU monitoring (spawn ps ENOENT otherwise)
+RUN apt-get update && apt-get install -y --no-install-recommends procps && rm -rf /var/lib/apt/lists/*
+
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
