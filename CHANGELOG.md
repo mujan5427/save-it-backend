@@ -1,3 +1,10 @@
+## [1.14.2](https://github.com/mujan5427/save-it-backend/compare/v1.14.1...v1.14.2) (2026-02-17)
+
+
+### Bug Fixes
+
+* **crawler:** enhance Google URL detection in CrawlerService ([aaf4a1e](https://github.com/mujan5427/save-it-backend/commit/aaf4a1e2ebadc403b26b47545c9dc88aa3cc97a6))
+
 ## [1.14.1](https://github.com/mujan5427/save-it-backend/compare/v1.14.0...v1.14.1) (2026-02-17)
 
 
