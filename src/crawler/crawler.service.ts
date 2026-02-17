@@ -42,6 +42,17 @@ export class CrawlerService {
     title: string | null;
     meta: MetaItem[];
   }> {
+    // 依原始請求 URL 判斷特殊站點（Facebook / Google）
+    let isFacebook = false;
+    let isGoogle = false;
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      isFacebook = host.includes('facebook.com');
+      isGoogle = host.includes('google.');
+    } catch {
+      // 若 URL 解析失敗，就當作一般網站處理
+    }
+
     const cached = this.metaCache.get(url);
     if (cached && Date.now() - cached.cachedAt < META_CACHE_TTL_MS) {
       this.logger.log(`Cache hit for ${url}`);
@@ -134,6 +145,18 @@ export class CrawlerService {
             return item as MetaItem;
           }),
         );
+
+        // 站點特例處理：
+        // - Facebook：title 統一使用 og:title 的 content
+        if (isFacebook) {
+          const ogTitle = metaList.find(
+            (m) => m.property === 'og:title' && m.content,
+          );
+          if (ogTitle?.content) {
+            title = ogTitle.content;
+          }
+        }
+
         // 成功抓取後寫入快取，同 URL 在 TTL 內再次請求時直接回傳、不重爬
         metaCache.set(url, { finalUrl, title, meta: metaList, cachedAt: Date.now() });
       },
