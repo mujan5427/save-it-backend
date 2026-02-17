@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PlaywrightCrawler, Request, RequestQueue } from 'crawlee';
+import { BookmarksService } from '../bookmarks/bookmarks.service';
 
 export interface MetaItem {
   name?: string;
@@ -26,12 +27,15 @@ export class CrawlerService {
   /** 依請求 URL 快取成功抓取過的結果，命中則不重啟爬蟲以節省資源 */
   private readonly metaCache = new Map<string, CachedMetaResult>();
 
+  constructor(private readonly bookmarksService: BookmarksService) {}
+
   /**
    * 爬取指定 URL 頁面上的所有 <meta> 元素並回傳。
    * 同 URL 在快取有效時間內會直接回傳快取，不啟動瀏覽器；逾時後才重新爬取。
    */
   async crawlMetaFromUrl(
     url: string,
+    bookmarkId: string,
   ): Promise<{
     url: string;
     finalUrl: string;
@@ -146,6 +150,7 @@ export class CrawlerService {
     if (metaList.length === 0) {
       const stale = this.metaCache.get(url);
       if (stale) {
+        // 優先回傳快取，不更新 DB
         return {
           url,
           finalUrl: stale.finalUrl,
@@ -153,6 +158,42 @@ export class CrawlerService {
           meta: stale.meta,
         };
       }
+    }
+
+    // 根據擷取結果決定 og_status 與 cover_photo_url
+    let coverPhotoUrl: string | undefined;
+    // 優先 og:image，其次 twitter:image，其次任何有 image 關鍵字的 meta
+    const findMeta = (predicate: (m: MetaItem) => boolean) =>
+      metaList.find((m) => predicate(m));
+    const ogImage = findMeta((m) => m.property === 'og:image' && !!m.content);
+    const twitterImage = findMeta(
+      (m) => (m.name === 'twitter:image' || m.property === 'twitter:image') && !!m.content,
+    );
+    const anyImageLike = findMeta((m) => {
+      if (!m.content) return false;
+      const prop = m.property?.toLowerCase() ?? '';
+      const name = m.name?.toLowerCase() ?? '';
+      return prop.includes('image') || name.includes('image');
+    });
+    if (ogImage?.content) coverPhotoUrl = ogImage.content;
+    else if (twitterImage?.content) coverPhotoUrl = twitterImage.content;
+    else if (anyImageLike?.content) coverPhotoUrl = anyImageLike.content;
+
+    const ogStatus: 'done' | 'error' =
+      title || metaList.length > 0 ? 'done' : 'error';
+
+    // 更新書籤的 OG 資訊（僅 title、cover_photo_url、og_status）
+    try {
+      await this.bookmarksService.updateBookmarkOg(bookmarkId, {
+        title: title ?? undefined,
+        cover_photo_url: coverPhotoUrl,
+        og_status: ogStatus,
+      });
+    } catch (err) {
+      this.logger.error(
+        `Failed to update bookmark OG for id=${bookmarkId}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      throw err;
     }
 
     return {

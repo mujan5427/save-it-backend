@@ -30,9 +30,11 @@ export class CrawlerController {
   })
   @ApiResponse({
     status: 200,
-    description: '成功回傳該頁面所有 meta 元素',
+    description:
+      '成功爬取並回傳該頁面的 title 與 meta，同時更新對應書籤的 OG 欄位（title、cover_photo_url、og_status）。',
     schema: {
       example: {
+        id: '550e8400-e29b-41d4-a716-446655440000',
         url: 'https://example.com',
         finalUrl: 'https://example.com',
         title: 'Example Domain',
@@ -46,9 +48,9 @@ export class CrawlerController {
   })
   @ApiResponse({
     status: 400,
-    description: '請求參數錯誤（無效 URL）',
+    description: '請求參數錯誤（無效 URL 或書籤 ID）',
   })
   async crawlMeta(@Body() dto: CrawlMetaDto) {
-    return this.crawlerService.crawlMetaFromUrl(dto.url);
+    return this.crawlerService.crawlMetaFromUrl(dto.url, dto.id);
   }
 }
