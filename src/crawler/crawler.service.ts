@@ -15,6 +15,7 @@ const META_CACHE_TTL_MS = 60 * 60 * 1000;
 
 interface CachedMetaResult {
   finalUrl: string;
+  title: string | null;
   meta: MetaItem[];
   cachedAt: number;
 }
@@ -31,14 +32,25 @@ export class CrawlerService {
    */
   async crawlMetaFromUrl(
     url: string,
-  ): Promise<{ url: string; finalUrl: string; meta: MetaItem[] }> {
+  ): Promise<{
+    url: string;
+    finalUrl: string;
+    title: string | null;
+    meta: MetaItem[];
+  }> {
     const cached = this.metaCache.get(url);
     if (cached && Date.now() - cached.cachedAt < META_CACHE_TTL_MS) {
       this.logger.log(`Cache hit for ${url}`);
-      return { url, finalUrl: cached.finalUrl, meta: cached.meta };
+      return {
+        url,
+        finalUrl: cached.finalUrl,
+        title: cached.title,
+        meta: cached.meta,
+      };
     }
 
     let metaList: MetaItem[] = [];
+    let title: string | null = null;
     let finalUrl = url;
     const logger = this.logger;
     const metaCache = this.metaCache;
@@ -77,9 +89,37 @@ export class CrawlerService {
           await new Promise((r) => setTimeout(r, pollMs));
         }
         finalUrl = page.url();
+
+        // 若有 <link rel="canonical" href="..."> 則前往該 URL 的最終目的地後再截取
+        const canonicalHref = await page
+          .$eval(
+            'link[rel="canonical"]',
+            (el) => (el as HTMLLinkElement).href,
+          )
+          .catch(() => null);
+        if (canonicalHref && canonicalHref !== page.url()) {
+          await page.goto(canonicalHref, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+          // 等待 canonical 頁面 URL 穩定
+          lastUrl = '';
+          lastChange = Date.now();
+          const deadlineCanonical = Date.now() + timeoutMs;
+          while (Date.now() < deadlineCanonical) {
+            const currentUrl = page.url();
+            if (currentUrl === lastUrl) {
+              if (Date.now() - lastChange >= stableMs) break;
+            } else {
+              lastUrl = currentUrl;
+              lastChange = Date.now();
+            }
+            await new Promise((r) => setTimeout(r, pollMs));
+          }
+          finalUrl = page.url();
+        }
+
         const html = await page.content();
         logger.log(`HTML for ${finalUrl}:\n${html}`);
 
+        title = await page.title().catch(() => null);
         metaList = await page.$$eval('meta', (elements) =>
           elements.map((el) => {
             const item: Record<string, string> = {};
@@ -91,7 +131,7 @@ export class CrawlerService {
           }),
         );
         // 成功抓取後寫入快取，同 URL 在 TTL 內再次請求時直接回傳、不重爬
-        metaCache.set(url, { finalUrl, meta: metaList, cachedAt: Date.now() });
+        metaCache.set(url, { finalUrl, title, meta: metaList, cachedAt: Date.now() });
       },
     });
 
@@ -106,13 +146,19 @@ export class CrawlerService {
     if (metaList.length === 0) {
       const stale = this.metaCache.get(url);
       if (stale) {
-        return { url, finalUrl: stale.finalUrl, meta: stale.meta };
+        return {
+          url,
+          finalUrl: stale.finalUrl,
+          title: stale.title,
+          meta: stale.meta,
+        };
       }
     }
 
     return {
       url,
       finalUrl,
+      title,
       meta: metaList,
     };
   }

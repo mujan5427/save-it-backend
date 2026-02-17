@@ -15,9 +15,9 @@ export class CrawlerController {
 
   @Post('meta')
   @ApiOperation({
-    summary: '爬取指定 URL 的 meta 元素',
+    summary: '爬取指定 URL 的 meta 與 title',
     description:
-      '使用 Crawlee 的 PlaywrightCrawler（headless browser）爬取給定網址；會跟隨 HTTP 與 client-side 導頁到最終目的地後再抓取。回傳所有 meta 的 name、property、content、httpEquiv、charset 等屬性，以及實際抓取的最終 URL（finalUrl）。',
+      '使用 Crawlee 的 PlaywrightCrawler 爬取給定網址；會跟隨導頁到最終目的地。若頁面存在 <link rel="canonical" href="..."> 則會再前往該 URL 的最終頁後才截取。回傳 finalUrl、title、以及所有 meta 元素。',
   })
   @ApiBody({
     type: CrawlMetaDto,
@@ -35,6 +35,7 @@ export class CrawlerController {
       example: {
         url: 'https://example.com',
         finalUrl: 'https://example.com',
+        title: 'Example Domain',
         meta: [
           { name: 'description', content: 'Example description' },
           { property: 'og:title', content: 'Example Title' },
