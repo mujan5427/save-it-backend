@@ -1,3 +1,10 @@
+## [1.12.5](https://github.com/mujan5427/save-it-backend/compare/v1.12.4...v1.12.5) (2026-02-17)
+
+
+### Bug Fixes
+
+* **crawler:** enhance meta crawling to update bookmarks with OG information ([34c0e56](https://github.com/mujan5427/save-it-backend/commit/34c0e568198993d3f99bba726a2456b36718bd86))
+
 ## [1.12.4](https://github.com/mujan5427/save-it-backend/compare/v1.12.3...v1.12.4) (2026-02-17)
 
 
