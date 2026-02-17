@@ -1,3 +1,10 @@
+## [1.12.4](https://github.com/mujan5427/save-it-backend/compare/v1.12.3...v1.12.4) (2026-02-17)
+
+
+### Bug Fixes
+
+* **crawler:** update meta crawling to include title and improve documentation ([b2669c1](https://github.com/mujan5427/save-it-backend/commit/b2669c14dc1790cdffe2f1bfb1b890d67d458a41))
+
 ## [1.12.3](https://github.com/mujan5427/save-it-backend/compare/v1.12.2...v1.12.3) (2026-02-17)
 
 ## [1.12.2](https://github.com/mujan5427/save-it-backend/compare/v1.12.1...v1.12.2) (2026-02-17)
