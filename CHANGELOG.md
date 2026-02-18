@@ -1,3 +1,10 @@
+# [1.15.0](https://github.com/mujan5427/save-it-backend/compare/v1.14.2...v1.15.0) (2026-02-18)
+
+
+### Features
+
+* **bookmarks:** add endpoint to retrieve bookmarks by creator email ([de5abff](https://github.com/mujan5427/save-it-backend/commit/de5abff8ff00f77c566dc345d751846198290da5))
+
 ## [1.14.2](https://github.com/mujan5427/save-it-backend/compare/v1.14.1...v1.14.2) (2026-02-17)
 
 
