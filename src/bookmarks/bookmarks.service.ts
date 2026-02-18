@@ -29,6 +29,14 @@ export class BookmarksService {
     });
   }
 
+  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序） */
+  async findByCreatorEmail(creator_email: string) {
+    return this.prisma.bookmark.findMany({
+      where: { creator_email },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async createBookmark(
     createBookmarkDto: CreateBookmarkDto,
   ): Promise<{ success: true; id: string } | { success: false; message: string }> {

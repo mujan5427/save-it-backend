@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Delete, Body, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
@@ -20,6 +20,56 @@ export class BookmarksController {
   @Get('categories')
   getCategories() {
     return this.bookmarksService.getCategories();
+  }
+
+  @ApiOperation({
+    summary: '依登入者 email 查詢書籤',
+    description: '傳入 creator_email 查詢該使用者相關聯的書籤，回傳陣列（依建立時間降序）',
+  })
+  @ApiQuery({
+    name: 'creator_email',
+    description: '已登入使用者的 email（與 bookmarks 表 creator_email 對應）',
+    example: 'user@example.com',
+    required: true,
+  })
+  @ApiResponse({
+    status: 200,
+    description: '成功或失敗，data 為書籤陣列或 null',
+    schema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['success', 'fail'] },
+        data: {
+          oneOf: [
+            {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  url: { type: 'string' },
+                  creator_email: { type: 'string' },
+                  cover_photo_url: { type: 'string', nullable: true },
+                  title: { type: 'string', nullable: true },
+                  og_status: { type: 'string', enum: ['pending', 'processing', 'done', 'error'] },
+                  createdAt: { type: 'string', format: 'date-time' },
+                },
+              },
+            },
+            { type: 'null' },
+          ],
+        },
+      },
+    },
+  })
+  @Get()
+  async getBookmarksByEmail(@Query('creator_email') creator_email: string) {
+    const email = creator_email?.trim();
+    if (!email) {
+      return { status: 'fail' as const, data: null };
+    }
+    const bookmarks = await this.bookmarksService.findByCreatorEmail(email);
+    return { status: 'success' as const, data: bookmarks };
   }
 
   @ApiOperation({
