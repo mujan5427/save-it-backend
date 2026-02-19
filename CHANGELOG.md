@@ -1,3 +1,10 @@
+# [1.17.0](https://github.com/mujan5427/save-it-backend/compare/v1.16.0...v1.17.0) (2026-02-19)
+
+
+### Features
+
+* **crawler:** implement shared Playwright browser instance and resource blocking ([1f52b0d](https://github.com/mujan5427/save-it-backend/commit/1f52b0d91b4522bb223b08ae0133c430baf71206))
+
 # [1.16.0](https://github.com/mujan5427/save-it-backend/compare/v1.15.0...v1.16.0) (2026-02-19)
 
 
