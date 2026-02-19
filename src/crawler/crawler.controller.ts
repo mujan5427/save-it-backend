@@ -108,4 +108,49 @@ export class CrawlerController {
   async crawlMetaFromUrlOnly(@Body() dto: CrawlMetaFromUrlDto) {
     return this.crawlerService.crawlMetaFromUrlOnly(dto.url);
   }
+
+  @Post('meta-via-microlink')
+  @ApiOperation({
+    summary: '透過 Microlink API 取得指定 URL 的結構化資料（含 OG）',
+    description:
+      '呼叫 Microlink API 取得目標 URL 的結構化資料，包含 title、description、image、logo、publisher 等（含 OG 資料）。可選設環境變數 MICROLINK_API_KEY 以使用付費額度。文件：https://microlink.io/docs/api/getting-started/overview',
+  })
+  @ApiHeader({
+    name: 'x-internal-secret',
+    description: '內部 API 密鑰，與環境變數 INTERNAL_SECRET 一致',
+    required: true,
+  })
+  @ApiBody({
+    type: CrawlMetaFromUrlDto,
+    examples: {
+      default: {
+        summary: '請求範例',
+        value: { url: 'https://github.com/microlinkhq' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: '成功，回傳 Microlink API 的完整回應（status、data 等）。',
+    schema: {
+      example: {
+        status: 'success',
+        data: {
+          title: 'microlink.io',
+          description: 'Turn websites into data.',
+          url: 'https://github.com/microlinkhq',
+          image: { url: 'https://...', width: 280, height: 280 },
+          logo: { url: 'https://...', width: 128, height: 128 },
+          publisher: 'GitHub',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: '請求參數錯誤（無效 URL）',
+  })
+  async crawlMetaViaMicrolink(@Body() dto: CrawlMetaFromUrlDto) {
+    return this.crawlerService.fetchStructuredDataViaMicrolink(dto.url);
+  }
 }

@@ -1,6 +1,16 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { chromium, type Browser } from 'playwright';
 import { BookmarksService } from '../bookmarks/bookmarks.service';
+
+const mql = require('@microlink/mql');
+
+/** Microlink API 回傳的結構化資料（含 OG 等），依 https://microlink.io/docs 定義 */
+export type MicrolinkResponse = {
+  status: 'success' | 'error';
+  data?: Record<string, unknown>;
+  message?: string;
+};
 
 export interface MetaItem {
   name?: string;
@@ -58,7 +68,10 @@ export class CrawlerService implements OnModuleDestroy {
   /** 共用的 browser 實例（lazy init），避免每次請求都重新啟動瀏覽器 */
   private browserPromise: Promise<Browser> | null = null;
 
-  constructor(private readonly bookmarksService: BookmarksService) {}
+  constructor(
+    private readonly bookmarksService: BookmarksService,
+    private readonly configService: ConfigService,
+  ) {}
 
   async onModuleDestroy() {
     if (this.browserPromise) {
@@ -118,6 +131,36 @@ export class CrawlerService implements OnModuleDestroy {
       title: result.title,
       meta: result.meta,
     };
+  }
+
+  /**
+   * 透過 @microlink/mql 取得指定 URL 的結構化資料（含 OG、title、description、image 等）。
+   * 見 https://microlink.io/docs/api/getting-started/overview
+   */
+  async fetchStructuredDataViaMicrolink(
+    url: string,
+  ): Promise<MicrolinkResponse> {
+    const apiKey = this.configService.get<string>('MICROLINK_API_KEY');
+    const options = {
+      apiKey,
+      meta: true,
+    };
+    try {
+      const result = await mql(url, options);
+      const body: MicrolinkResponse = {
+        status: result.status === 'success' ? 'success' : 'error',
+        data: result.data as Record<string, unknown> | undefined,
+      };
+      if (body.status !== 'success') {
+        this.logger.warn(`Microlink API error: ${JSON.stringify(body)}`);
+        throw new Error(body.message ?? 'Microlink API failed');
+      }
+      return body;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Microlink mql error: ${message}`);
+      throw err;
+    }
   }
 
   /**
