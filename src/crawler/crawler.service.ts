@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PlaywrightCrawler, Request, RequestQueue } from 'crawlee';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { chromium, type Browser } from 'playwright';
 import { BookmarksService } from '../bookmarks/bookmarks.service';
 
 export interface MetaItem {
@@ -29,13 +29,56 @@ interface CrawlMetaResult {
   meta: MetaItem[];
 }
 
+/** 不載入的資源類型，以加快頁面載入並節省頻寬／記憶體 */
+const BLOCKED_RESOURCE_TYPES = ['image', 'stylesheet', 'font'] as const;
+
 @Injectable()
-export class CrawlerService {
+export class CrawlerService implements OnModuleDestroy {
   private readonly logger = new Logger(CrawlerService.name);
   /** 依請求 URL 快取成功抓取過的結果，命中則不重啟爬蟲以節省資源 */
   private readonly metaCache = new Map<string, CachedMetaResult>();
+  /** 共用的 browser 實例（lazy init），避免每次請求都重新啟動瀏覽器 */
+  private browserPromise: Promise<Browser> | null = null;
 
   constructor(private readonly bookmarksService: BookmarksService) {}
+
+  async onModuleDestroy() {
+    if (this.browserPromise) {
+      try {
+        const browser = await this.browserPromise;
+        await browser.close();
+      } catch (e) {
+        this.logger.warn(`Failed to close browser: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      this.browserPromise = null;
+    }
+  }
+
+  /** 取得共用的 browser；若尚未啟動則以輕量選項啟動一次並複用。 */
+  private async getBrowser(): Promise<Browser> {
+    if (!this.browserPromise) {
+      this.browserPromise = chromium.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-extensions',
+          '--disable-background-networking',
+          '--disable-default-apps',
+          '--disable-sync',
+          '--disable-translate',
+          '--metrics-recording-only',
+          '--mute-audio',
+          '--no-default-browser-check',
+        ],
+      });
+    }
+    return this.browserPromise;
+  }
 
   /**
    * 僅爬取指定 URL 的最終頁面 HTML 中的 meta 與 title，不更新書籤。
@@ -60,7 +103,9 @@ export class CrawlerService {
   }
 
   /**
-   * 內部爬取流程（Crawlee）：跟隨導頁到最終 URL；若有 canonical 且目前網址不是 canonical 則前往 canonical 再擷取 meta/title。
+   * 內部爬取流程：使用共用的 Playwright browser、單次 newPage()。
+   * 跟隨導頁到最終 URL；若有 canonical 且目前網址不是 canonical 則前往 canonical 再擷取 meta/title。
+   * 攔截 image / stylesheet / font 以加快載入並節省資源。
    */
   private async runCrawlForMeta(url: string): Promise<CrawlMetaResult> {
     let isFacebook = false;
@@ -77,100 +122,103 @@ export class CrawlerService {
     let canonicalUrl: string | null = null;
     const logger = this.logger;
 
-    const queueId = `meta-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    const requestQueue = await RequestQueue.open(queueId);
-    try {
-      await requestQueue.addRequest(new Request({ url }));
-    } catch (e) {
-      await requestQueue.drop().catch(() => {});
-      throw e;
-    }
-
     const stableMs = 1500;
     const timeoutMs = 8000;
     const pollMs = 200;
 
-    const crawler = new PlaywrightCrawler({
-      requestQueue,
-      maxRequestsPerCrawl: 1,
-      minConcurrency: 1,
-      maxConcurrency: 1,
-      async requestHandler({ page }) {
-        // 等待可能的 client-side 導頁：URL 連續 1.5 秒不變才視為到達最終頁（最多等 8 秒）
-        let lastUrl = '';
-        let lastChange = Date.now();
-        const deadline = Date.now() + timeoutMs;
-        while (Date.now() < deadline) {
-          const currentUrl = page.url();
-          if (currentUrl === lastUrl) {
-            if (Date.now() - lastChange >= stableMs) break;
-          } else {
-            lastUrl = currentUrl;
-            lastChange = Date.now();
-          }
-          await new Promise((r) => setTimeout(r, pollMs));
-        }
-        finalUrlActual = page.url();
-
-        // 判斷是否有 canonical；若有且目前網址不是 canonical，才前往 canonical 再擷取
-        const canonicalHref = await page
-          .$eval(
-            'link[rel="canonical"]',
-            (el) => (el as HTMLLinkElement).href,
-          )
-          .catch(() => null);
-
-        if (canonicalHref) {
-          canonicalUrl = canonicalHref;
-          if (canonicalHref !== page.url()) {
-            await page.goto(canonicalHref, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
-            lastUrl = '';
-            lastChange = Date.now();
-            const deadlineCanonical = Date.now() + timeoutMs;
-            while (Date.now() < deadlineCanonical) {
-              const currentUrl = page.url();
-              if (currentUrl === lastUrl) {
-                if (Date.now() - lastChange >= stableMs) break;
-              } else {
-                lastUrl = currentUrl;
-                lastChange = Date.now();
-              }
-              await new Promise((r) => setTimeout(r, pollMs));
-            }
-            finalUrlActual = page.url();
-          }
-        }
-
-        const html = await page.content();
-        logger.log(`HTML for ${finalUrlActual}:\n${html}`);
-
-        title = await page.title().catch(() => null);
-        metaList = await page.$$eval('meta', (elements) =>
-          elements.map((el) => {
-            const item: Record<string, string> = {};
-            for (const attr of el.attributes) {
-              const name = attr.name === 'http-equiv' ? 'httpEquiv' : attr.name;
-              item[name] = attr.value;
-            }
-            return item as MetaItem;
-          }),
-        );
-
-        if (isFacebook) {
-          const ogTitle = metaList.find(
-            (m) => m.property === 'og:title' && m.content,
-          );
-          if (ogTitle?.content) {
-            title = ogTitle.content;
-          }
-        }
-      },
-    });
-
+    let browser: Browser;
     try {
-      await crawler.run();
+      browser = await this.getBrowser();
+    } catch (e) {
+      this.browserPromise = null;
+      throw e;
+    }
+
+    const page = await browser.newPage();
+    try {
+      await page.setViewportSize({ width: 1280, height: 720 });
+
+      await page.route('**/*', (route) => {
+        const type = route.request().resourceType();
+        if (BLOCKED_RESOURCE_TYPES.includes(type as (typeof BLOCKED_RESOURCE_TYPES)[number])) {
+          route.abort().catch(() => {});
+        } else {
+          route.continue().catch(() => {});
+        }
+      });
+
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+
+      // 等待可能的 client-side 導頁：URL 連續 1.5 秒不變才視為到達最終頁（最多等 8 秒）
+      let lastUrl = '';
+      let lastChange = Date.now();
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const currentUrl = page.url();
+        if (currentUrl === lastUrl) {
+          if (Date.now() - lastChange >= stableMs) break;
+        } else {
+          lastUrl = currentUrl;
+          lastChange = Date.now();
+        }
+        await new Promise((r) => setTimeout(r, pollMs));
+      }
+      finalUrlActual = page.url();
+
+      // 判斷是否有 canonical；若有且目前網址不是 canonical，才前往 canonical 再擷取
+      const canonicalHref = await page
+        .$eval(
+          'link[rel="canonical"]',
+          (el) => (el as HTMLLinkElement).href,
+        )
+        .catch(() => null);
+
+      if (canonicalHref) {
+        canonicalUrl = canonicalHref;
+        if (canonicalHref !== page.url()) {
+          await page.goto(canonicalHref, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+          lastUrl = '';
+          lastChange = Date.now();
+          const deadlineCanonical = Date.now() + timeoutMs;
+          while (Date.now() < deadlineCanonical) {
+            const currentUrl = page.url();
+            if (currentUrl === lastUrl) {
+              if (Date.now() - lastChange >= stableMs) break;
+            } else {
+              lastUrl = currentUrl;
+              lastChange = Date.now();
+            }
+            await new Promise((r) => setTimeout(r, pollMs));
+          }
+          finalUrlActual = page.url();
+        }
+      }
+
+      const html = await page.content();
+      logger.log(`HTML for ${finalUrlActual}:\n${html}`);
+
+      title = await page.title().catch(() => null);
+      metaList = await page.$$eval('meta', (elements) =>
+        elements.map((el) => {
+          const item: Record<string, string> = {};
+          for (const attr of el.attributes) {
+            const name = attr.name === 'http-equiv' ? 'httpEquiv' : attr.name;
+            item[name] = attr.value;
+          }
+          return item as MetaItem;
+        }),
+      );
+
+      if (isFacebook) {
+        const ogTitle = metaList.find(
+          (m) => m.property === 'og:title' && m.content,
+        );
+        if (ogTitle?.content) {
+          title = ogTitle.content;
+        }
+      }
     } finally {
-      await requestQueue.drop().catch(() => {});
+      await page.close().catch(() => {});
     }
 
     return {
