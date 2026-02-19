@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/mujan5427/save-it-backend/compare/v1.19.0...v1.20.0) (2026-02-19)
+
+
+### Features
+
+* **crawler:** enable JavaScript rendering in Microlink API options ([ac0c53b](https://github.com/mujan5427/save-it-backend/commit/ac0c53b933c793e4ac4e0609a7b4e80cdeee4059))
+
 # [1.19.0](https://github.com/mujan5427/save-it-backend/compare/v1.18.0...v1.19.0) (2026-02-19)
 
 
