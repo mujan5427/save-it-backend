@@ -8,6 +8,7 @@ import {
 } from '@nestjs/swagger';
 import { CrawlerService } from './crawler.service';
 import { CrawlMetaDto } from './dto/crawl-meta.dto';
+import { CrawlMetaFromUrlDto } from './dto/crawl-meta-from-url.dto';
 import { InternalSecretGuard } from '../internal/guards/internal-secret.guard';
 
 @ApiTags('crawler')
@@ -63,5 +64,48 @@ export class CrawlerController {
   })
   async crawlMeta(@Body() dto: CrawlMetaDto) {
     return this.crawlerService.crawlMetaFromUrl(dto.url, dto.id);
+  }
+
+  @Post('meta-from-url')
+  @ApiOperation({
+    summary: '爬取指定 URL 最終頁的 meta 與 title（僅回傳，不更新書籤）',
+    description:
+      '跟隨導頁到最終 URL；若頁面存在 canonical 且目前網址不是 canonical，會先前往 canonical URL 再擷取。回傳 finalUrl（有 canonical 時為 canonical URL）、title、以及所有 meta 元素。',
+  })
+  @ApiHeader({
+    name: 'x-internal-secret',
+    description: '內部 API 密鑰，與環境變數 INTERNAL_SECRET 一致',
+    required: true,
+  })
+  @ApiBody({
+    type: CrawlMetaFromUrlDto,
+    examples: {
+      default: {
+        summary: '請求範例',
+        value: { url: 'https://example.com' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: '成功爬取，回傳最終目的地 URL、title 與所有 meta。',
+    schema: {
+      example: {
+        finalUrl: 'https://example.com/canonical-page',
+        title: 'Example Domain',
+        meta: [
+          { name: 'description', content: 'Example description' },
+          { property: 'og:title', content: 'Example Title' },
+          { charset: 'UTF-8' },
+        ],
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: '請求參數錯誤（無效 URL）',
+  })
+  async crawlMetaFromUrlOnly(@Body() dto: CrawlMetaFromUrlDto) {
+    return this.crawlerService.crawlMetaFromUrlOnly(dto.url);
   }
 }
