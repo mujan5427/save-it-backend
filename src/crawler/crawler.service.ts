@@ -48,7 +48,9 @@ export class CrawlerService implements OnModuleDestroy {
         const browser = await this.browserPromise;
         await browser.close();
       } catch (e) {
-        this.logger.warn(`Failed to close browser: ${e instanceof Error ? e.message : String(e)}`);
+        this.logger.warn(
+          `Failed to close browser: ${e instanceof Error ? e.message : String(e)}`,
+        );
       }
       this.browserPromise = null;
     }
@@ -85,9 +87,7 @@ export class CrawlerService implements OnModuleDestroy {
    * 會跟隨導頁到最終 URL；若頁面有 canonical 且目前網址並非 canonical，會先前往 canonical URL 再擷取。
    * 回傳的 finalUrl 為 canonical URL（若存在），否則為實際最終目的地 URL。
    */
-  async crawlMetaFromUrlOnly(
-    url: string,
-  ): Promise<{
+  async crawlMetaFromUrlOnly(url: string): Promise<{
     finalUrl: string;
     title: string | null;
     meta: MetaItem[];
@@ -140,14 +140,20 @@ export class CrawlerService implements OnModuleDestroy {
 
       await page.route('**/*', (route) => {
         const type = route.request().resourceType();
-        if (BLOCKED_RESOURCE_TYPES.includes(type as (typeof BLOCKED_RESOURCE_TYPES)[number])) {
+        if (
+          BLOCKED_RESOURCE_TYPES.includes(
+            type as (typeof BLOCKED_RESOURCE_TYPES)[number],
+          )
+        ) {
           route.abort().catch(() => {});
         } else {
           route.continue().catch(() => {});
         }
       });
 
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+      await page
+        .goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 })
+        .catch(() => {});
 
       // 等待可能的 client-side 導頁：URL 連續 1.5 秒不變才視為到達最終頁（最多等 8 秒）
       let lastUrl = '';
@@ -167,16 +173,18 @@ export class CrawlerService implements OnModuleDestroy {
 
       // 判斷是否有 canonical；若有且目前網址不是 canonical，才前往 canonical 再擷取
       const canonicalHref = await page
-        .$eval(
-          'link[rel="canonical"]',
-          (el) => (el as HTMLLinkElement).href,
-        )
+        .$eval('link[rel="canonical"]', (el) => (el as HTMLLinkElement).href)
         .catch(() => null);
 
       if (canonicalHref) {
         canonicalUrl = canonicalHref;
         if (canonicalHref !== page.url()) {
-          await page.goto(canonicalHref, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+          await page
+            .goto(canonicalHref, {
+              waitUntil: 'domcontentloaded',
+              timeout: 15000,
+            })
+            .catch(() => {});
           lastUrl = '';
           lastChange = Date.now();
           const deadlineCanonical = Date.now() + timeoutMs;
@@ -285,7 +293,9 @@ export class CrawlerService implements OnModuleDestroy {
       metaList.find((m) => predicate(m));
     const ogImage = findMeta((m) => m.property === 'og:image' && !!m.content);
     const twitterImage = findMeta(
-      (m) => (m.name === 'twitter:image' || m.property === 'twitter:image') && !!m.content,
+      (m) =>
+        (m.name === 'twitter:image' || m.property === 'twitter:image') &&
+        !!m.content,
     );
     const anyImageLike = findMeta((m) => {
       if (!m.content) return false;
