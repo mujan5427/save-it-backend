@@ -1,3 +1,10 @@
+# [1.18.0](https://github.com/mujan5427/save-it-backend/compare/v1.17.1...v1.18.0) (2026-02-19)
+
+
+### Features
+
+* **crawler:** enhance crawling logic for Google URLs ([4f620a9](https://github.com/mujan5427/save-it-backend/commit/4f620a97e6330fb46c56718f1b9e50e07fd326ae))
+
 ## [1.17.1](https://github.com/mujan5427/save-it-backend/compare/v1.17.0...v1.17.1) (2026-02-19)
 
 # [1.17.0](https://github.com/mujan5427/save-it-backend/compare/v1.16.0...v1.17.0) (2026-02-19)
