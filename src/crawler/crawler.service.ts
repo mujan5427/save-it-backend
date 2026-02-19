@@ -32,6 +32,24 @@ interface CrawlMetaResult {
 /** 不載入的資源類型，以加快頁面載入並節省頻寬／記憶體 */
 const BLOCKED_RESOURCE_TYPES = ['image', 'stylesheet', 'font'] as const;
 
+/** 模擬一般瀏覽器，避免 Google / goo.gl 等站點阻擋或回傳精簡版 */
+const DEFAULT_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+/** 是否為 Google 相關網址（goo.gl、maps 等）；此類網址不阻擋 stylesheet，否則頁面可能無法正常載入 OG。 */
+function isGoogleOrMapsUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return (
+      host.endsWith('goo.gl') ||
+      host.includes('google.') ||
+      host.includes('googleapis.com')
+    );
+  } catch {
+    return false;
+  }
+}
+
 @Injectable()
 export class CrawlerService implements OnModuleDestroy {
   private readonly logger = new Logger(CrawlerService.name);
@@ -122,9 +140,15 @@ export class CrawlerService implements OnModuleDestroy {
     let canonicalUrl: string | null = null;
     const logger = this.logger;
 
-    const stableMs = 1500;
-    const timeoutMs = 8000;
+    const isGoogle = isGoogleOrMapsUrl(url);
+    const stableMs = isGoogle ? 3000 : 1500;
+    const timeoutMs = isGoogle ? 15000 : 8000;
+    const navTimeoutMs = isGoogle ? 30000 : 15000;
     const pollMs = 200;
+    /** Google / Maps 不阻擋 stylesheet，否則頁面可能無法完成載入、回傳無 OG 的精簡版 */
+    const blockedTypes = isGoogle
+      ? (['image', 'font'] as const)
+      : BLOCKED_RESOURCE_TYPES;
 
     let browser: Browser;
     try {
@@ -134,25 +158,28 @@ export class CrawlerService implements OnModuleDestroy {
       throw e;
     }
 
-    const page = await browser.newPage();
+    const context = await browser.newContext({
+      userAgent: DEFAULT_USER_AGENT,
+    });
+    const page = await context.newPage();
     try {
       await page.setViewportSize({ width: 1280, height: 720 });
 
-      await page.route('**/*', (route) => {
-        const type = route.request().resourceType();
-        if (
-          BLOCKED_RESOURCE_TYPES.includes(
-            type as (typeof BLOCKED_RESOURCE_TYPES)[number],
-          )
-        ) {
-          route.abort().catch(() => {});
-        } else {
-          route.continue().catch(() => {});
-        }
-      });
+      if (!isGoogle) {
+        const blockedSet = new Set<string>(BLOCKED_RESOURCE_TYPES);
+        await page.route('**/*', (route) => {
+          const type = route.request().resourceType();
+          if (blockedSet.has(type)) {
+            route.abort().catch(() => {});
+          } else {
+            route.continue().catch(() => {});
+          }
+        });
+      }
 
+      const waitUntil = isGoogle ? 'load' : 'domcontentloaded';
       await page
-        .goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 })
+        .goto(url, { waitUntil, timeout: navTimeoutMs })
         .catch(() => {});
 
       // 等待可能的 client-side 導頁：URL 連續 1.5 秒不變才視為到達最終頁（最多等 8 秒）
@@ -181,8 +208,8 @@ export class CrawlerService implements OnModuleDestroy {
         if (canonicalHref !== page.url()) {
           await page
             .goto(canonicalHref, {
-              waitUntil: 'domcontentloaded',
-              timeout: 15000,
+              waitUntil: isGoogle ? 'load' : 'domcontentloaded',
+              timeout: navTimeoutMs,
             })
             .catch(() => {});
           lastUrl = '';
@@ -227,6 +254,7 @@ export class CrawlerService implements OnModuleDestroy {
       }
     } finally {
       await page.close().catch(() => {});
+      await context.close().catch(() => {});
     }
 
     return {
