@@ -1,3 +1,10 @@
+# [1.16.0](https://github.com/mujan5427/save-it-backend/compare/v1.15.0...v1.16.0) (2026-02-19)
+
+
+### Features
+
+* **crawler:** add new endpoint for crawling meta from a specified URL ([c58fd62](https://github.com/mujan5427/save-it-backend/commit/c58fd624691bb274ec1973dfe9eec2ea1ad392b5))
+
 # [1.15.0](https://github.com/mujan5427/save-it-backend/compare/v1.14.2...v1.15.0) (2026-02-18)
 
 
