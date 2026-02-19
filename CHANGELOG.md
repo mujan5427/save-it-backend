@@ -1,3 +1,10 @@
+# [1.19.0](https://github.com/mujan5427/save-it-backend/compare/v1.18.0...v1.19.0) (2026-02-19)
+
+
+### Features
+
+* **crawler:** add Microlink API integration for structured data retrieval ([ecd6f93](https://github.com/mujan5427/save-it-backend/commit/ecd6f9366a4bbc5132688e5dfd52b5e26062d5be))
+
 # [1.18.0](https://github.com/mujan5427/save-it-backend/compare/v1.17.1...v1.18.0) (2026-02-19)
 
 
