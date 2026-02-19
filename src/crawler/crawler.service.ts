@@ -144,6 +144,7 @@ export class CrawlerService implements OnModuleDestroy {
     const options = {
       apiKey,
       meta: true,
+      javascript: true,
     };
     try {
       const result = await mql(url, options);
