@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/mujan5427/save-it-backend/compare/v1.20.0...v1.21.0) (2026-02-20)
+
+
+### Features
+
+* **cors:** enable CORS for frontend application ([216d0bb](https://github.com/mujan5427/save-it-backend/commit/216d0bb03cd508a4c1dc88d547557ea09fcf2a3d))
+
 # [1.20.0](https://github.com/mujan5427/save-it-backend/compare/v1.19.0...v1.20.0) (2026-02-19)
 
 
