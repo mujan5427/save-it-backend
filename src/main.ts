@@ -7,6 +7,13 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
 
+  app.enableCors({
+    origin: 'https://save-it-frontend.onrender.com',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    credentials: true,
+  });
+
   const config = new DocumentBuilder()
     .setTitle('Save It API')
     .setDescription('The Save It API documentation')
