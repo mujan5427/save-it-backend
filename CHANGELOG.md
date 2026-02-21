@@ -1,3 +1,10 @@
+# [1.25.0](https://github.com/mujan5427/save-it-backend/compare/v1.24.1...v1.25.0) (2026-02-21)
+
+
+### Features
+
+* **api:** add jsonDocumentUrl option to Swagger setup for OpenAPI documentation ([8e86935](https://github.com/mujan5427/save-it-backend/commit/8e869356972ec72b76cf27c9c373d5968eaf5810))
+
 ## [1.24.1](https://github.com/mujan5427/save-it-backend/compare/v1.24.0...v1.24.1) (2026-02-21)
 
 # [1.24.0](https://github.com/mujan5427/save-it-backend/compare/v1.23.0...v1.24.0) (2026-02-21)
