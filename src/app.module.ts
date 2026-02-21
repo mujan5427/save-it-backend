@@ -8,7 +8,6 @@ import { PlatformsModule } from './platforms/platforms.module';
 import { EmailModule } from './email/email.module';
 import { InternalModule } from './internal/internal.module';
 import { CloudflareQueueModule } from './cloudflare-queue/cloudflare-queue.module';
-import { CrawlerModule } from './crawler/crawler.module';
 
 @Module({
   imports: [
@@ -22,7 +21,6 @@ import { CrawlerModule } from './crawler/crawler.module';
     EmailModule,
     InternalModule,
     CloudflareQueueModule,
-    CrawlerModule,
   ],
   controllers: [AppController],
   providers: [AppService],

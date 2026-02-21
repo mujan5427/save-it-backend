@@ -163,7 +163,7 @@ export class BookmarksService {
   }
 
   /**
-   * 依 url_id 更新 urls 表的 OG 欄位（internal / crawler 使用）。
+   * 依 url_id 更新 urls 表的 OG 欄位（internal 使用）。
    * 僅允許在 og_status 為 pending 或 processing 時更新，避免已被其他 worker 完成的列被覆寫。
    */
   async updateUrlOg(
