@@ -77,15 +77,10 @@ export class BookmarksService {
 
     const input = createBookmarkDto.url.trim();
 
-    // 查 urls：original_url 或 canonical_url 任一方符合即視為已存在
-    let url = await this.prisma.url.findFirst({
-      where: {
-        OR: [{ original_url: input }, { canonical_url: input }],
-      },
-    });
-
+    // Insert-or-get Url（unique on original_url）：先 create，若已存在則取得既有列，避免並發時重複建立 + 重複 enqueue
+    let url: { id: string };
     let shouldEnqueue = false;
-    if (!url) {
+    try {
       url = await this.prisma.url.create({
         data: {
           original_url: input,
@@ -93,6 +88,25 @@ export class BookmarksService {
         },
       });
       shouldEnqueue = true;
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        const target = (err.meta as { target?: string[] })?.target;
+        if (target?.includes('original_url')) {
+          url = await this.prisma.url.findFirstOrThrow({
+            where: {
+              OR: [{ original_url: input }, { canonical_url: input }],
+            },
+          });
+          shouldEnqueue = false;
+        } else {
+          throw err;
+        }
+      } else {
+        throw err;
+      }
     }
 
     try {
@@ -133,7 +147,25 @@ export class BookmarksService {
     return { message: 'Bookmark removed successfully' };
   }
 
-  /** 依 url_id 更新 urls 表的 OG 欄位（internal / crawler 使用） */
+  /**
+   * 認領一筆 Url 的 OG 處理權（僅當 og_status 為 pending 時設為 processing）。
+   * 用於 Worker 水平擴展時避免多個 worker 同時處理同一筆。
+   */
+  async claimUrlForOg(urlId: string): Promise<{ claimed: boolean }> {
+    const result = await this.prisma.url.updateMany({
+      where: {
+        id: urlId,
+        og_status: OgStatus.pending,
+      },
+      data: { og_status: OgStatus.processing },
+    });
+    return { claimed: result.count > 0 };
+  }
+
+  /**
+   * 依 url_id 更新 urls 表的 OG 欄位（internal / crawler 使用）。
+   * 僅允許在 og_status 為 pending 或 processing 時更新，避免已被其他 worker 完成的列被覆寫。
+   */
   async updateUrlOg(
     urlId: string,
     data: {
@@ -144,6 +176,18 @@ export class BookmarksService {
       og_status: 'done' | 'error';
     },
   ) {
+    const existing = await this.prisma.url.findFirst({
+      where: {
+        id: urlId,
+        og_status: { in: [OgStatus.pending, OgStatus.processing] },
+      },
+    });
+    if (!existing) {
+      throw new ConflictException(
+        'Url not found or already processed (done/error)',
+      );
+    }
+
     const updateData: Prisma.UrlUpdateInput = {
       og_status: data.og_status as OgStatus,
     };

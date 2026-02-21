@@ -32,7 +32,7 @@ enum OgStatus {
 
 model Url {
   id              String    @id @default(uuid())
-  original_url    String
+  original_url    String    @unique
   canonical_url   String?
   title           String?
   description     String?
