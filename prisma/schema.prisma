@@ -30,18 +30,6 @@ enum OgStatus {
   error      // 抓取失敗
 }
 
-model Bookmark {
-  id             String   @id @default(uuid())
-  url            String
-  creator_email  String
-  cover_photo_url String?
-  title          String?
-  og_status     OgStatus @default(pending)
-  createdAt      DateTime @default(now())
-
-  @@map("bookmarks")
-}
-
 model Url {
   id              String    @id @default(uuid())
   original_url    String
