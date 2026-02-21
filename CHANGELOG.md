@@ -1,3 +1,10 @@
+# [1.23.0](https://github.com/mujan5427/save-it-backend/compare/v1.22.1...v1.23.0) (2026-02-21)
+
+
+### Features
+
+* **prisma:** limit Prisma connection count for Supabase pooler ([9de56e8](https://github.com/mujan5427/save-it-backend/commit/9de56e8eaca0a236e7de3307b85c4b4bacb8a9b2))
+
 ## [1.22.1](https://github.com/mujan5427/save-it-backend/compare/v1.22.0...v1.22.1) (2026-02-21)
 
 # [1.22.0](https://github.com/mujan5427/save-it-backend/compare/v1.21.0...v1.22.0) (2026-02-21)
