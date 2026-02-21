@@ -1,3 +1,10 @@
+# [1.24.0](https://github.com/mujan5427/save-it-backend/compare/v1.23.0...v1.24.0) (2026-02-21)
+
+
+### Features
+
+* **prisma:** enforce unique original_url in Url model and enhance OG processing ([e21779e](https://github.com/mujan5427/save-it-backend/commit/e21779eeb45f5883e7a73fc7b95da6449d73a429))
+
 # [1.23.0](https://github.com/mujan5427/save-it-backend/compare/v1.22.1...v1.23.0) (2026-02-21)
 
 
