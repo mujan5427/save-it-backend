@@ -129,9 +129,11 @@ export class EmailService {
                 'url:',
                 url,
               );
-              this.cloudflareQueueService
-                .sendBookmarkMessage({ bookmarkId: result.id, url })
-                .catch((err) => console.error('[Queue] send failed', err));
+              if (result.shouldEnqueue && result.urlId) {
+                this.cloudflareQueueService
+                  .sendBookmarkMessage({ urlId: result.urlId, url })
+                  .catch((err) => console.error('[Queue] send failed', err));
+              }
             } else {
               console.log('[Bookmark] create failed for', url, result.message);
             }

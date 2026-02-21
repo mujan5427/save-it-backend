@@ -312,10 +312,11 @@ export class CrawlerService implements OnModuleDestroy {
   /**
    * 爬取指定 URL 頁面上的所有 <meta> 元素並回傳。
    * 同 URL 在快取有效時間內會直接回傳快取，不啟動瀏覽器；逾時後才重新爬取。
+   * urlId 為 urls 表 id，用於更新該筆 URL 的 OG 資料。
    */
   async crawlMetaFromUrl(
     url: string,
-    bookmarkId: string,
+    urlId: string,
   ): Promise<{
     url: string;
     finalUrl: string;
@@ -379,19 +380,26 @@ export class CrawlerService implements OnModuleDestroy {
     else if (twitterImage?.content) coverPhotoUrl = twitterImage.content;
     else if (anyImageLike?.content) coverPhotoUrl = anyImageLike.content;
 
+    // 擷取 description：og:description 或 name="description"
+    const ogDesc = findMeta((m) => m.property === 'og:description' && !!m.content);
+    const metaDesc = findMeta((m) => m.name === 'description' && !!m.content);
+    const description = ogDesc?.content ?? metaDesc?.content ?? undefined;
+
     const ogStatus: 'done' | 'error' =
       title || metaList.length > 0 ? 'done' : 'error';
 
-    // 更新書籤的 OG 資訊（僅 title、cover_photo_url、og_status）
+    // 更新 urls 表的 OG 資訊
     try {
-      await this.bookmarksService.updateBookmarkOg(bookmarkId, {
+      await this.bookmarksService.updateUrlOg(urlId, {
+        canonical_url: canonicalUrl ?? undefined,
         title: title ?? undefined,
+        description,
         cover_photo_url: coverPhotoUrl,
         og_status: ogStatus,
       });
     } catch (err) {
       this.logger.error(
-        `Failed to update bookmark OG for id=${bookmarkId}: ${err instanceof Error ? err.message : String(err)}`,
+        `Failed to update url OG for id=${urlId}: ${err instanceof Error ? err.message : String(err)}`,
       );
       throw err;
     }

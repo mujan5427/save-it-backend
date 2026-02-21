@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class CloudflareQueueService {
   async sendBookmarkMessage(payload: {
-    bookmarkId: string;
+    urlId: string;
     url: string;
   }): Promise<void> {
     const accountId = process.env.CF_ACCOUNT_ID;

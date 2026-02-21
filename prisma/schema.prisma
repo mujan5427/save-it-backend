@@ -41,3 +41,29 @@ model Bookmark {
 
   @@map("bookmarks")
 }
+
+model Url {
+  id              String    @id @default(uuid())
+  original_url    String
+  canonical_url   String?
+  title           String?
+  description     String?
+  cover_photo_url String?
+  og_status       OgStatus  @default(pending)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user_bookmarks  UserBookmark[]
+
+  @@map("urls")
+}
+
+model UserBookmark {
+  id             String   @id @default(uuid())
+  creator_email  String
+  url_id         String
+  createdAt      DateTime @default(now())
+  url            Url      @relation(fields: [url_id], references: [id], onDelete: Cascade)
+
+  @@unique([creator_email, url_id])
+  @@map("user_bookmarks")
+}

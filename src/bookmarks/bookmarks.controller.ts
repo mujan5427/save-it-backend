@@ -1,12 +1,26 @@
-import { Controller, Get, Post, Delete, Body, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Body,
+  Param,
+  Query,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
+import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
 
 @ApiTags('bookmarks')
 @Controller('bookmarks')
 export class BookmarksController {
-  constructor(private readonly bookmarksService: BookmarksService) {}
+  constructor(
+    private readonly bookmarksService: BookmarksService,
+    private readonly cloudflareQueueService: CloudflareQueueService,
+  ) {}
 
   @ApiOperation({ summary: '創建新分類' })
   @ApiResponse({ status: 201, description: '分類創建成功' })
@@ -51,6 +65,7 @@ export class BookmarksController {
                   creator_email: { type: 'string' },
                   cover_photo_url: { type: 'string', nullable: true },
                   title: { type: 'string', nullable: true },
+                  description: { type: 'string', nullable: true },
                   og_status: { type: 'string', enum: ['pending', 'processing', 'done', 'error'] },
                   createdAt: { type: 'string', format: 'date-time' },
                 },
@@ -99,9 +114,29 @@ export class BookmarksController {
     description: '請求參數錯誤或創建失敗',
     schema: { example: { success: false, message: 'Invalid URL' } },
   })
+  @ApiResponse({
+    status: 409,
+    description: '同一人已收藏過該網址',
+    schema: { example: { statusCode: 409, message: 'Already saved' } },
+  })
   @Post()
-  createBookmark(@Body() createBookmarkDto: CreateBookmarkDto) {
-    return this.bookmarksService.createBookmark(createBookmarkDto);
+  @HttpCode(HttpStatus.CREATED)
+  async createBookmark(@Body() createBookmarkDto: CreateBookmarkDto) {
+    const result = await this.bookmarksService.createBookmark(createBookmarkDto);
+    if (
+      result.success &&
+      result.shouldEnqueue &&
+      result.urlId &&
+      createBookmarkDto.url
+    ) {
+      this.cloudflareQueueService
+        .sendBookmarkMessage({
+          urlId: result.urlId,
+          url: createBookmarkDto.url,
+        })
+        .catch((err) => console.error('[Queue] send failed', err));
+    }
+    return result;
   }
 
   @ApiOperation({ summary: '刪除書籤' })
