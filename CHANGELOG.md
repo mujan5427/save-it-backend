@@ -1,3 +1,10 @@
+# [1.22.0](https://github.com/mujan5427/save-it-backend/compare/v1.21.0...v1.22.0) (2026-02-21)
+
+
+### Features
+
+* **database:** add Url and UserBookmark models with migration ([f4a07a0](https://github.com/mujan5427/save-it-backend/commit/f4a07a05e9ca948c723ff6958bdbf970803f0e47))
+
 # [1.21.0](https://github.com/mujan5427/save-it-backend/compare/v1.20.0...v1.21.0) (2026-02-20)
 
 
