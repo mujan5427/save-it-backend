@@ -1,3 +1,10 @@
+## [1.27.3](https://github.com/mujan5427/save-it-backend/compare/v1.27.2...v1.27.3) (2026-02-22)
+
+
+### Bug Fixes
+
+* **scrape:** simplify URL handling in internal scraping service ([059b0ac](https://github.com/mujan5427/save-it-backend/commit/059b0aca3715e8515dbcbc268ef8c461b711ccb3))
+
 ## [1.27.2](https://github.com/mujan5427/save-it-backend/compare/v1.27.1...v1.27.2) (2026-02-22)
 
 
