@@ -1,3 +1,10 @@
+## [1.27.4](https://github.com/mujan5427/save-it-backend/compare/v1.27.3...v1.27.4) (2026-02-22)
+
+
+### Bug Fixes
+
+* **scrape:** update title extraction logic in internal scraping service ([376ee20](https://github.com/mujan5427/save-it-backend/commit/376ee20b267a968614b4255c4c48bd31184792ae))
+
 ## [1.27.3](https://github.com/mujan5427/save-it-backend/compare/v1.27.2...v1.27.3) (2026-02-22)
 
 
