@@ -1,3 +1,10 @@
+# [1.29.0](https://github.com/mujan5427/save-it-backend/compare/v1.28.1...v1.29.0) (2026-02-22)
+
+
+### Features
+
+* **bookmarks:** add publisher field to bookmarks service and update related DTO and controller ([532c9fa](https://github.com/mujan5427/save-it-backend/commit/532c9fa1076c007cafa4bdaee83f3dad9fb45291))
+
 ## [1.28.1](https://github.com/mujan5427/save-it-backend/compare/v1.28.0...v1.28.1) (2026-02-22)
 
 # [1.28.0](https://github.com/mujan5427/save-it-backend/compare/v1.27.4...v1.28.0) (2026-02-22)
