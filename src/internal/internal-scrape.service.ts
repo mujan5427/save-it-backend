@@ -49,8 +49,8 @@ export class InternalScrapeService {
     }
 
     const html = await res.text();
-    const finalUrl = this.decodeUrl(res.url);
-    const canonical = this.decodeUrlOrNull(this.extractCanonical(html));
+    const finalUrl = res.url;
+    const canonical = this.extractCanonical(html);
     const meta = this.extractMeta(html);
     const metaMap = this.metaToMap(meta);
 
@@ -75,19 +75,6 @@ export class InternalScrapeService {
     };
   }
 
-  private decodeUrl(url: string): string {
-    try {
-      return decodeURI(url);
-    } catch {
-      return url;
-    }
-  }
-
-  private decodeUrlOrNull(url: string | null): string | null {
-    if (url == null) return null;
-    return this.decodeUrl(url);
-  }
-
   private metaToMap(meta: MetaItem[]): Map<string, string> {
     const map = new Map<string, string>();
     for (const m of meta) {
@@ -108,7 +95,7 @@ export class InternalScrapeService {
   ): { url: string } | null {
     const url = metaMap.get('og:image');
     if (!url?.trim()) return null;
-    return { url: this.decodeUrl(url.trim()) };
+    return { url: url.trim() };
   }
 
   private extractTitle(html: string): string | null {
