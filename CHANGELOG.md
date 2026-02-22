@@ -1,3 +1,10 @@
+# [1.26.0](https://github.com/mujan5427/save-it-backend/compare/v1.25.2...v1.26.0) (2026-02-22)
+
+
+### Features
+
+* **internal:** add InternalMicrolinkController for proxying Microlink API requests ([1e39a9e](https://github.com/mujan5427/save-it-backend/commit/1e39a9eac7a2c316aaa35c15a4013d4f49367806))
+
 ## [1.25.2](https://github.com/mujan5427/save-it-backend/compare/v1.25.1...v1.25.2) (2026-02-21)
 
 ## [1.25.1](https://github.com/mujan5427/save-it-backend/compare/v1.25.0...v1.25.1) (2026-02-21)
