@@ -60,7 +60,7 @@ export class InternalScrapeService {
         metaMap.get('og:locale:alternate') ??
         this.extractHtmlLang(html) ??
         null,
-      title: this.extractTitle(html),
+      title: metaMap.get('og:title') ?? this.extractTitle(html) ?? null,
       description:
         metaMap.get('og:description') ?? metaMap.get('description') ?? null,
       url: canonical ?? finalUrl ?? null,
