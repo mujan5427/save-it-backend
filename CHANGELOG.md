@@ -1,3 +1,5 @@
+## [1.28.1](https://github.com/mujan5427/save-it-backend/compare/v1.28.0...v1.28.1) (2026-02-22)
+
 # [1.28.0](https://github.com/mujan5427/save-it-backend/compare/v1.27.4...v1.28.0) (2026-02-22)
 
 
