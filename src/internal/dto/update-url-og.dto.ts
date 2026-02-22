@@ -45,6 +45,15 @@ export class UpdateUrlOgDto {
   cover_photo_url?: string;
 
   @ApiProperty({
+    description: '發布者／來源（如 YouTube、Threads）',
+    example: 'Threads',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  publisher?: string;
+
+  @ApiProperty({
     description: 'OG 抓取狀態（僅允許 done 或 error）',
     enum: ['done', 'error'],
     example: 'done',

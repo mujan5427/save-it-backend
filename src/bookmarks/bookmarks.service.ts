@@ -189,6 +189,7 @@ export class BookmarksService {
       title?: string;
       description?: string;
       cover_photo_url?: string;
+      publisher?: string;
       og_status: 'done' | 'error';
     },
   ) {
@@ -212,6 +213,7 @@ export class BookmarksService {
     if (data.description !== undefined) updateData.description = data.description;
     if (data.cover_photo_url !== undefined)
       updateData.cover_photo_url = data.cover_photo_url;
+    if (data.publisher !== undefined) updateData.publisher = data.publisher;
 
     try {
       return await this.prisma.url.update({

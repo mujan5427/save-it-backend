@@ -39,7 +39,7 @@ export class InternalUrlsController {
   @ApiOperation({
     summary: '更新 URL OG 資料',
     description:
-      '依 urls 表 id 更新 canonical_url、title、description、cover_photo_url、og_status。需帶 x-internal-secret header。',
+      '依 urls 表 id 更新 canonical_url、title、description、cover_photo_url、publisher、og_status。需帶 x-internal-secret header。',
   })
   @ApiHeader({
     name: 'x-internal-secret',
@@ -71,6 +71,7 @@ export class InternalUrlsController {
       title: dto.title,
       description: dto.description,
       cover_photo_url: dto.cover_photo_url,
+      publisher: dto.publisher,
       og_status: dto.og_status,
     });
   }
