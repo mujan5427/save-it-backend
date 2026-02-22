@@ -1,0 +1,45 @@
+# Dependencies (builder installs its own; avoid overwrite and bloat)
+node_modules
+
+# Build output (builder produces its own dist)
+dist
+build
+
+# Environment (never bake secrets into image)
+.env
+.env.*
+!.env.example
+
+# Version control
+.git
+.gitignore
+
+# Logs and debug
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Tests and coverage
+coverage
+.nyc_output
+*.spec.ts
+test
+
+# IDE and OS
+.idea
+.vscode
+.DS_Store
+*.sublime-workspace
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Misc
+.temp
+.tmp
+storage
+report.*.json
