@@ -1,3 +1,10 @@
+# [1.30.0](https://github.com/mujan5427/save-it-backend/compare/v1.29.0...v1.30.0) (2026-02-22)
+
+
+### Features
+
+* **internal-urls:** integrate entities library for HTML decoding in updateUrlOg method ([f4d31e2](https://github.com/mujan5427/save-it-backend/commit/f4d31e2be37872fef63a2b2079b412aea86ef1c5))
+
 # [1.29.0](https://github.com/mujan5427/save-it-backend/compare/v1.28.1...v1.29.0) (2026-02-22)
 
 
