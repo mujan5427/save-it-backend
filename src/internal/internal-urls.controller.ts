@@ -68,11 +68,15 @@ export class InternalUrlsController {
   })
   async updateUrlOg(@Body() dto: UpdateUrlOgDto) {
     return this.bookmarksService.updateUrlOg(dto.id, {
-      canonical_url: dto.canonical_url,
+      canonical_url:
+        dto.canonical_url != null ? decodeHTML(dto.canonical_url) : undefined,
       title: dto.title != null ? decodeHTML(dto.title) : undefined,
-      description: dto.description != null ? decodeHTML(dto.description) : undefined,
+      description:
+        dto.description != null ? decodeHTML(dto.description) : undefined,
       cover_photo_url:
-        dto.cover_photo_url != null ? decodeHTML(dto.cover_photo_url) : undefined,
+        dto.cover_photo_url != null
+          ? decodeHTML(dto.cover_photo_url)
+          : undefined,
       publisher: dto.publisher,
       og_status: dto.og_status,
     });

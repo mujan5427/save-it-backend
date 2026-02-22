@@ -1,4 +1,5 @@
 import { Injectable, HttpException } from '@nestjs/common';
+import { decodeHTML } from 'entities';
 
 export interface MetaItem {
   name?: string;
@@ -100,7 +101,7 @@ export class InternalScrapeService {
 
   private extractTitle(html: string): string | null {
     const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    return m ? this.decodeHtml(m[1].trim()) : null;
+    return m ? decodeHTML(m[1].trim()) : null;
   }
 
   private extractMeta(html: string): MetaItem[] {
@@ -144,13 +145,4 @@ export class InternalScrapeService {
     return null;
   }
 
-  private decodeHtml(s: string): string {
-    return s
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&apos;/g, "'");
-  }
 }
