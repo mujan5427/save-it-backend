@@ -8,19 +8,28 @@ export interface MetaItem {
   charset?: string;
 }
 
-export interface ScrapeResult {
-  finalUrl: string;
+/** Response data shape for GET /internal/scrape */
+export interface ScrapeResultData {
+  lang: string | null;
   title: string | null;
-  meta: MetaItem[];
-  canonical: string | null;
+  description: string | null;
+  url: string | null;
+  publisher: string | null;
+  image: { url: string } | null;
+}
+
+export interface ScrapeApiResponse {
+  status: 'success' | 'error';
+  statusCode: number;
+  data: ScrapeResultData;
 }
 
 @Injectable()
 export class InternalScrapeService {
   /**
-   * Fetch URL with redirect following, then parse HTML for meta, title, and canonical link.
+   * Fetch URL with redirect following, then parse HTML and return normalized data (url = canonical of final destination).
    */
-  async scrape(url: string): Promise<ScrapeResult> {
+  async scrape(url: string): Promise<ScrapeApiResponse> {
     const trimmed = url.trim();
     if (!trimmed) {
       throw new HttpException({ message: 'url is required' }, 400);
@@ -39,22 +48,66 @@ export class InternalScrapeService {
       throw new HttpException({ message }, 502);
     }
 
-    if (!res.ok) {
-      throw new HttpException(
-        { message: `Target returned ${res.status}` },
-        res.status >= 500 ? 502 : res.status,
-      );
-    }
-
     const html = await res.text();
-    const finalUrl = res.url;
+    const canonical = this.decodeUrlOrNull(this.extractCanonical(html));
+    const meta = this.extractMeta(html);
+    const metaMap = this.metaToMap(meta);
+
+    const data: ScrapeResultData = {
+      lang:
+        metaMap.get('og:locale') ??
+        metaMap.get('og:locale:alternate') ??
+        this.extractHtmlLang(html) ??
+        null,
+      title: this.extractTitle(html),
+      description:
+        metaMap.get('og:description') ?? metaMap.get('description') ?? null,
+      url: canonical ?? null,
+      publisher: metaMap.get('og:site_name') ?? null,
+      image: this.getImageFromMeta(metaMap),
+    };
 
     return {
-      finalUrl,
-      title: this.extractTitle(html),
-      meta: this.extractMeta(html),
-      canonical: this.extractCanonical(html),
+      status: res.ok ? 'success' : 'error',
+      statusCode: res.status,
+      data,
     };
+  }
+
+  private decodeUrl(url: string): string {
+    try {
+      return decodeURI(url);
+    } catch {
+      return url;
+    }
+  }
+
+  private decodeUrlOrNull(url: string | null): string | null {
+    if (url == null) return null;
+    return this.decodeUrl(url);
+  }
+
+  private metaToMap(meta: MetaItem[]): Map<string, string> {
+    const map = new Map<string, string>();
+    for (const m of meta) {
+      const key = m.property ?? m.name;
+      const value = m.content ?? m.charset;
+      if (key && value) map.set(key, value);
+    }
+    return map;
+  }
+
+  private extractHtmlLang(html: string): string | null {
+    const m = html.match(/<html[^>]*\blang\s*=\s*["']([^"']*)["']/i);
+    return m ? m[1].trim() : null;
+  }
+
+  private getImageFromMeta(
+    metaMap: Map<string, string>,
+  ): { url: string } | null {
+    const url = metaMap.get('og:image');
+    if (!url?.trim()) return null;
+    return { url: this.decodeUrl(url.trim()) };
   }
 
   private extractTitle(html: string): string | null {
