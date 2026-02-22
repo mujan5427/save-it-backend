@@ -6,6 +6,7 @@ import {
   ApiBody,
   ApiHeader,
 } from '@nestjs/swagger';
+import { decodeHTML } from 'entities';
 import { BookmarksService } from '../bookmarks/bookmarks.service';
 import { ClaimUrlOgDto } from './dto/claim-url-og.dto';
 import { UpdateUrlOgDto } from './dto/update-url-og.dto';
@@ -68,9 +69,10 @@ export class InternalUrlsController {
   async updateUrlOg(@Body() dto: UpdateUrlOgDto) {
     return this.bookmarksService.updateUrlOg(dto.id, {
       canonical_url: dto.canonical_url,
-      title: dto.title,
-      description: dto.description,
-      cover_photo_url: dto.cover_photo_url,
+      title: dto.title != null ? decodeHTML(dto.title) : undefined,
+      description: dto.description != null ? decodeHTML(dto.description) : undefined,
+      cover_photo_url:
+        dto.cover_photo_url != null ? decodeHTML(dto.cover_photo_url) : undefined,
       publisher: dto.publisher,
       og_status: dto.og_status,
     });
