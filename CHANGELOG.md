@@ -1,3 +1,10 @@
+## [1.26.4](https://github.com/mujan5427/save-it-backend/compare/v1.26.3...v1.26.4) (2026-02-22)
+
+
+### Bug Fixes
+
+* **bookmarks:** enhance error handling in claimUrlForOg method ([71aef61](https://github.com/mujan5427/save-it-backend/commit/71aef614fc03db8baf08183d42eb89321550ea07))
+
 ## [1.26.3](https://github.com/mujan5427/save-it-backend/compare/v1.26.2...v1.26.3) (2026-02-22)
 
 ## [1.26.2](https://github.com/mujan5427/save-it-backend/compare/v1.26.1...v1.26.2) (2026-02-22)
