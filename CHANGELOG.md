@@ -1,3 +1,10 @@
+# [1.28.0](https://github.com/mujan5427/save-it-backend/compare/v1.27.4...v1.28.0) (2026-02-22)
+
+
+### Features
+
+* **prisma:** add publisher field to Url model in schema ([3a995e6](https://github.com/mujan5427/save-it-backend/commit/3a995e6b66d1e54f135f560b9c663116217c3fdf))
+
 ## [1.27.4](https://github.com/mujan5427/save-it-backend/compare/v1.27.3...v1.27.4) (2026-02-22)
 
 
