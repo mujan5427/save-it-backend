@@ -49,6 +49,7 @@ export class InternalScrapeService {
     }
 
     const html = await res.text();
+    const finalUrl = this.decodeUrl(res.url);
     const canonical = this.decodeUrlOrNull(this.extractCanonical(html));
     const meta = this.extractMeta(html);
     const metaMap = this.metaToMap(meta);
@@ -62,7 +63,7 @@ export class InternalScrapeService {
       title: this.extractTitle(html),
       description:
         metaMap.get('og:description') ?? metaMap.get('description') ?? null,
-      url: canonical ?? null,
+      url: canonical ?? finalUrl ?? null,
       publisher: metaMap.get('og:site_name') ?? null,
       image: this.getImageFromMeta(metaMap),
     };
