@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/mujan5427/save-it-backend/compare/v1.26.4...v1.27.0) (2026-02-22)
+
+
+### Features
+
+* **scrape:** add internal scraping functionality with controller and service ([53ba749](https://github.com/mujan5427/save-it-backend/commit/53ba74987b92be9bc74e8b26630a888e367e6702))
+
 ## [1.26.4](https://github.com/mujan5427/save-it-backend/compare/v1.26.3...v1.26.4) (2026-02-22)
 
 
