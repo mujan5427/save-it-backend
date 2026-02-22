@@ -150,16 +150,32 @@ export class BookmarksService {
   /**
    * 認領一筆 Url 的 OG 處理權（僅當 og_status 為 pending 時設為 processing）。
    * 用於 Worker 水平擴展時避免多個 worker 同時處理同一筆。
+   * 若認領過程發生錯誤（如 DB 異常），會盡力將該筆設為 error，避免永久停留在 pending。
    */
   async claimUrlForOg(urlId: string): Promise<{ claimed: boolean }> {
-    const result = await this.prisma.url.updateMany({
-      where: {
-        id: urlId,
-        og_status: OgStatus.pending,
-      },
-      data: { og_status: OgStatus.processing },
-    });
-    return { claimed: result.count > 0 };
+    try {
+      const result = await this.prisma.url.updateMany({
+        where: {
+          id: urlId,
+          og_status: OgStatus.pending,
+        },
+        data: { og_status: OgStatus.processing },
+      });
+      return { claimed: result.count > 0 };
+    } catch (err) {
+      await this.prisma.url
+        .updateMany({
+          where: {
+            id: urlId,
+            og_status: { in: [OgStatus.pending, OgStatus.processing] },
+          },
+          data: { og_status: OgStatus.error },
+        })
+        .catch(() => {
+          /* 盡力設為 error，失敗則忽略，避免覆蓋原始錯誤 */
+        });
+      throw err;
+    }
   }
 
   /**
