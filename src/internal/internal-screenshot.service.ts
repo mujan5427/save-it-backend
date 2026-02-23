@@ -36,10 +36,26 @@ export class InternalScreenshotService {
       '.png';
     const filePath = path.join(dir, id);
 
+    const launchOptions: { headless: true; args?: string[]; executablePath?: string } = {
+      headless: true,
+      // Required in Docker / Render / cloud: no sandbox, avoid shared memory issues
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--no-zygote',
+        '--disable-gpu',
+        '--single-process', // often needed in constrained cloud environments
+      ],
+    };
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+    }
+
     let browser;
     let loadedUrl = trimmed;
     try {
-      browser = await launchPuppeteer({ launchOptions: { headless: true } });
+      browser = await launchPuppeteer({ launchOptions });
       const page = await browser.newPage();
 
       await page.goto(trimmed, {

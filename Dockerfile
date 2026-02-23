@@ -36,8 +36,10 @@ FROM node:20-bookworm-slim
 # openssl for Prisma; chromium + deps for Puppeteer (screenshot API)
 RUN apt-get update -y && apt-get install -y --no-install-recommends \
   openssl \
+  ca-certificates \
   chromium \
-  && rm -rf /var/lib/apt/lists/*
+  && rm -rf /var/lib/apt/lists/* \
+  && test -x /usr/bin/chromium || (echo "Chromium not found" && exit 1)
 
 # Use system Chromium instead of Puppeteer-bundled download
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
