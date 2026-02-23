@@ -5,6 +5,8 @@ import { InternalScrapeController } from './internal-scrape.controller';
 import { InternalScrapeService } from './internal-scrape.service';
 import { InternalScreenshotController } from './internal-screenshot.controller';
 import { InternalScreenshotService } from './internal-screenshot.service';
+import { InternalDownloadImageController } from './internal-download-image.controller';
+import { InternalDownloadImageService } from './internal-download-image.service';
 import { InternalUrlsController } from './internal-urls.controller';
 
 @Module({
@@ -14,7 +16,8 @@ import { InternalUrlsController } from './internal-urls.controller';
     InternalMicrolinkController,
     InternalScrapeController,
     InternalScreenshotController,
+    InternalDownloadImageController,
   ],
-  providers: [InternalScrapeService, InternalScreenshotService],
+  providers: [InternalScrapeService, InternalScreenshotService, InternalDownloadImageService],
 })
 export class InternalModule {}
