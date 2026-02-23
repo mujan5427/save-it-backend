@@ -45,6 +45,15 @@ export class UpdateUrlOgDto {
   cover_photo_url?: string;
 
   @ApiProperty({
+    description: '縮圖 URL（如 R2 key 或 CDN 網址）',
+    example: 'https://example.com/thumb.jpg',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  thumbnail_url?: string;
+
+  @ApiProperty({
     description: '發布者／來源（如 YouTube、Threads）',
     example: 'Threads',
     required: false,

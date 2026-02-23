@@ -189,6 +189,7 @@ export class BookmarksService {
       title?: string;
       description?: string;
       cover_photo_url?: string;
+      thumbnail_url?: string;
       publisher?: string;
       og_status: 'done' | 'error';
     },
@@ -213,6 +214,8 @@ export class BookmarksService {
     if (data.description !== undefined) updateData.description = data.description;
     if (data.cover_photo_url !== undefined)
       updateData.cover_photo_url = data.cover_photo_url;
+    if (data.thumbnail_url !== undefined)
+      updateData.thumbnail_url = data.thumbnail_url;
     if (data.publisher !== undefined) updateData.publisher = data.publisher;
 
     try {
