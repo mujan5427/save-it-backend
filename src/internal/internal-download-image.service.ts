@@ -5,11 +5,8 @@ import { createHash } from 'crypto';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 
 export interface DownloadImageApiResponse {
-  /** R2 object key (e.g. images/xxx.png) for later retrieval */
   key: string;
 }
-
-const R2_KEY_PREFIX = 'images';
 
 const CONTENT_TYPE_TO_EXT: Record<string, string> = {
   'image/png': '.png',
@@ -140,7 +137,7 @@ export class InternalDownloadImageService {
       throw new HttpException({ message }, 502);
     }
 
-    const key = `${R2_KEY_PREFIX}/${id}`;
+    const key = id;
     const s3 = new S3Client({
       region: 'auto',
       endpoint,
