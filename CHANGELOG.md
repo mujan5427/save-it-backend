@@ -1,3 +1,10 @@
+## [1.31.1](https://github.com/mujan5427/save-it-backend/compare/v1.31.0...v1.31.1) (2026-02-23)
+
+
+### Bug Fixes
+
+* **prisma:** update PrismaClient import path to '@prisma/client' ([dc3cd3e](https://github.com/mujan5427/save-it-backend/commit/dc3cd3e89d873ae43192695cb56e265a5992bae5))
+
 # [1.31.0](https://github.com/mujan5427/save-it-backend/compare/v1.30.1...v1.31.0) (2026-02-23)
 
 
