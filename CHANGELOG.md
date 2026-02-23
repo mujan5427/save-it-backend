@@ -1,3 +1,10 @@
+# [1.38.0](https://github.com/mujan5427/save-it-backend/compare/v1.37.0...v1.38.0) (2026-02-23)
+
+
+### Features
+
+* **bookmarks:** enhance BookmarkListItem structure with additional URL fields ([ce82412](https://github.com/mujan5427/save-it-backend/commit/ce82412be95feadea32e4b17414b04e30733fe48))
+
 # [1.37.0](https://github.com/mujan5427/save-it-backend/compare/v1.36.0...v1.37.0) (2026-02-23)
 
 
