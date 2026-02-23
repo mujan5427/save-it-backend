@@ -1,3 +1,10 @@
+# [1.33.0](https://github.com/mujan5427/save-it-backend/compare/v1.32.0...v1.33.0) (2026-02-23)
+
+
+### Features
+
+* **images:** integrate Cloudflare R2 for image downloads ([8294712](https://github.com/mujan5427/save-it-backend/commit/82947129ee1a1d4b502b381e34e1b6ac7c0f357c))
+
 # [1.32.0](https://github.com/mujan5427/save-it-backend/compare/v1.31.2...v1.32.0) (2026-02-23)
 
 
