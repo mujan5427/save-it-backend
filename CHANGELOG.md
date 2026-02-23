@@ -1,3 +1,10 @@
+# [1.32.0](https://github.com/mujan5427/save-it-backend/compare/v1.31.2...v1.32.0) (2026-02-23)
+
+
+### Features
+
+* **images:** add ImagesController and internal download functionality ([d2eb5bb](https://github.com/mujan5427/save-it-backend/commit/d2eb5bb99393f83c7b50ce1f3aa64ade0fe4011d))
+
 ## [1.31.2](https://github.com/mujan5427/save-it-backend/compare/v1.31.1...v1.31.2) (2026-02-23)
 
 
