@@ -1,3 +1,10 @@
+# [1.31.0](https://github.com/mujan5427/save-it-backend/compare/v1.30.1...v1.31.0) (2026-02-23)
+
+
+### Features
+
+* **screenshots:** implement screenshot functionality with internal API and serve endpoint ([74afb1e](https://github.com/mujan5427/save-it-backend/commit/74afb1e3f620be16af1b4f6c62caca6f14770e68))
+
 ## [1.30.1](https://github.com/mujan5427/save-it-backend/compare/v1.30.0...v1.30.1) (2026-02-22)
 
 # [1.30.0](https://github.com/mujan5427/save-it-backend/compare/v1.29.0...v1.30.0) (2026-02-22)
