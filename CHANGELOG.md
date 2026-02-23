@@ -1,3 +1,10 @@
+# [1.35.0](https://github.com/mujan5427/save-it-backend/compare/v1.34.0...v1.35.0) (2026-02-23)
+
+
+### Features
+
+* **database:** add thumbnail_url field to Url model and corresponding migration ([7334110](https://github.com/mujan5427/save-it-backend/commit/73341106a38602a79356cfdc6028a6ad0d472946))
+
 # [1.34.0](https://github.com/mujan5427/save-it-backend/compare/v1.33.2...v1.34.0) (2026-02-23)
 
 
