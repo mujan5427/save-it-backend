@@ -1,3 +1,10 @@
+# [1.36.0](https://github.com/mujan5427/save-it-backend/compare/v1.35.0...v1.36.0) (2026-02-23)
+
+
+### Features
+
+* **bookmarks:** add thumbnail_url to bookmarks service and update related DTOs ([3b1686e](https://github.com/mujan5427/save-it-backend/commit/3b1686ef9049618ed3d5890893eefa4d351d05fc))
+
 # [1.35.0](https://github.com/mujan5427/save-it-backend/compare/v1.34.0...v1.35.0) (2026-02-23)
 
 
