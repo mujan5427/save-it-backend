@@ -1,5 +1,5 @@
 packages:
-  - '.'
+  - .
 
 onlyBuiltDependencies:
   - '@nestjs/core'
@@ -9,3 +9,4 @@ onlyBuiltDependencies:
   - '@swc/core'
   - prisma
   - puppeteer
+  - sharp

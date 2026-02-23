@@ -3,43 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { launchPuppeteer } from 'crawlee';
 import { createHash } from 'crypto';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp = require('sharp') as typeof import('sharp');
 
 export interface DownloadImageApiResponse {
   key: string;
 }
 
-const CONTENT_TYPE_TO_EXT: Record<string, string> = {
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'image/jpg': '.jpg',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/svg+xml': '.svg',
-  'image/avif': '.avif',
-};
-
-function getExtension(contentType: string | undefined, url: string): string {
-  if (contentType) {
-    const ext =
-      CONTENT_TYPE_TO_EXT[contentType.toLowerCase().split(';')[0].trim()];
-    if (ext) return ext;
-  }
-  const match = url.match(/\.(png|jpe?g|gif|webp|svg|avif)(\?|$)/i);
-  return match ? '.' + match[1].toLowerCase() : '.png';
-}
-
-function getContentType(ext: string): string {
-  const map: Record<string, string> = {
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.webp': 'image/webp',
-    '.svg': 'image/svg+xml',
-    '.avif': 'image/avif',
-  };
-  return map[ext] ?? 'application/octet-stream';
-}
+const JPEG_QUALITY = 70;
 
 @Injectable()
 export class InternalDownloadImageService {
@@ -113,13 +84,15 @@ export class InternalDownloadImageService {
 
       loadedUrl = page.url();
       const buf = await response.buffer();
-      buffer = Buffer.from(buf);
-      // const contentType = response.headers()['content-type'];
-      // const ext = getExtension(contentType, loadedUrl);
-      id = createHash('sha256')
-        .update(trimmed + Date.now())
-        .digest('hex')
-        .slice(0, 16);
+      const rawBuffer = Buffer.from(buf);
+      buffer = await sharp(rawBuffer)
+        .jpeg({ quality: JPEG_QUALITY })
+        .toBuffer();
+      id =
+        createHash('sha256')
+          .update(trimmed + Date.now())
+          .digest('hex')
+          .slice(0, 16) + '.jpg';
 
       await browser.close();
       browser = undefined;
@@ -144,14 +117,13 @@ export class InternalDownloadImageService {
       forcePathStyle: true,
     });
 
-    const ext = id.substring(16); // id is 16-char hash + extension e.g. ".png"
     try {
       await s3.send(
         new PutObjectCommand({
           Bucket: bucket,
           Key: key,
           Body: buffer,
-          ContentType: getContentType(ext),
+          ContentType: 'image/jpeg',
         }),
       );
     } catch (err) {
