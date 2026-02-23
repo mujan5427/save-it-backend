@@ -8,14 +8,18 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
-/** 書籤列表項形狀（與原 Bookmark 相容，id 為 user_bookmark.id） */
+/** 書籤列表項形狀（id 為 user_bookmark.id，url 相關欄位來自 urls 表） */
 export type BookmarkListItem = {
   id: string;
-  url: string;
   creator_email: string;
-  cover_photo_url: string | null;
+  url: string; // canonical_url ?? original_url，方便連結與顯示
+  original_url: string;
+  canonical_url: string | null;
   title: string | null;
   description: string | null;
+  cover_photo_url: string | null;
+  thumbnail_url: string | null;
+  publisher: string | null;
   og_status: OgStatus;
   createdAt: Date;
 };
@@ -49,7 +53,7 @@ export class BookmarksService {
     });
   }
 
-  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），形狀與原 Bookmark 相容 */
+  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status */
   async findByCreatorEmail(creator_email: string): Promise<BookmarkListItem[]> {
     const rows = await this.prisma.userBookmark.findMany({
       where: { creator_email },
@@ -58,11 +62,15 @@ export class BookmarksService {
     });
     return rows.map((ub) => ({
       id: ub.id,
-      url: ub.url.canonical_url ?? ub.url.original_url,
       creator_email: ub.creator_email,
-      cover_photo_url: ub.url.cover_photo_url,
+      url: ub.url.canonical_url ?? ub.url.original_url,
+      original_url: ub.url.original_url,
+      canonical_url: ub.url.canonical_url,
       title: ub.url.title,
       description: ub.url.description,
+      cover_photo_url: ub.url.cover_photo_url,
+      thumbnail_url: ub.url.thumbnail_url,
+      publisher: ub.url.publisher,
       og_status: ub.url.og_status,
       createdAt: ub.createdAt,
     }));
