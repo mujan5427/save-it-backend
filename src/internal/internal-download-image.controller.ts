@@ -28,9 +28,9 @@ export class InternalDownloadImageController {
 
   @Get()
   @ApiOperation({
-    summary: '下載圖片',
+    summary: '下載圖片至 R2',
     description:
-      '傳入圖片 URL，使用 Puppeteer 請求該 URL 並將回應內容存到 storage/images，回傳檔案路徑（相對路徑，需搭配 API 主機組成完整網址）。需帶 x-internal-secret header。',
+      '傳入圖片 URL，使用 Puppeteer 請求該 URL 並將回應內容上傳至 Cloudflare R2，回傳 R2 物件 key（可供之後取回）。需帶 x-internal-secret header。',
   })
   @ApiHeader({
     name: 'x-internal-secret',
@@ -45,11 +45,11 @@ export class InternalDownloadImageController {
   })
   @ApiResponse({
     status: 200,
-    description: '成功回傳 imagePath（如 /images/xxx.png）',
+    description: '成功回傳 key（R2 物件 key，如 images/xxx.png）',
   })
   @ApiResponse({ status: 400, description: '缺少 url 參數' })
   @ApiResponse({ status: 403, description: 'Forbidden - x-internal-secret 不存在或錯誤' })
-  @ApiResponse({ status: 502, description: '無法下載圖片' })
+  @ApiResponse({ status: 502, description: '無法下載圖片或 R2 上傳失敗' })
   async downloadImage(
     @Query('url') url: string | undefined,
   ): Promise<DownloadImageApiResponse> {
