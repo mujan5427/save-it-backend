@@ -1,3 +1,10 @@
+# [1.37.0](https://github.com/mujan5427/save-it-backend/compare/v1.36.0...v1.37.0) (2026-02-23)
+
+
+### Features
+
+* **internal-download-image:** add logging for image download and upload processes ([22ebf27](https://github.com/mujan5427/save-it-backend/commit/22ebf273d313a965b94bcd923257c751d6aac448))
+
 # [1.36.0](https://github.com/mujan5427/save-it-backend/compare/v1.35.0...v1.36.0) (2026-02-23)
 
 
