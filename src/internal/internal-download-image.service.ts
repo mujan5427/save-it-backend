@@ -114,13 +114,12 @@ export class InternalDownloadImageService {
       loadedUrl = page.url();
       const buf = await response.buffer();
       buffer = Buffer.from(buf);
-      const contentType = response.headers()['content-type'];
-      const ext = getExtension(contentType, loadedUrl);
-      id =
-        createHash('sha256')
-          .update(trimmed + Date.now())
-          .digest('hex')
-          .slice(0, 16) + ext;
+      // const contentType = response.headers()['content-type'];
+      // const ext = getExtension(contentType, loadedUrl);
+      id = createHash('sha256')
+        .update(trimmed + Date.now())
+        .digest('hex')
+        .slice(0, 16);
 
       await browser.close();
       browser = undefined;
