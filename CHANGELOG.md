@@ -1,3 +1,10 @@
+# [1.34.0](https://github.com/mujan5427/save-it-backend/compare/v1.33.2...v1.34.0) (2026-02-23)
+
+
+### Features
+
+* **images:** integrate sharp for image processing ([2cb0487](https://github.com/mujan5427/save-it-backend/commit/2cb0487f9186b83c08d421bdf6cf3f0ac0388d35))
+
 ## [1.33.2](https://github.com/mujan5427/save-it-backend/compare/v1.33.1...v1.33.2) (2026-02-23)
 
 ## [1.33.1](https://github.com/mujan5427/save-it-backend/compare/v1.33.0...v1.33.1) (2026-02-23)
