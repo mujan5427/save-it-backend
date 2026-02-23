@@ -26,6 +26,8 @@ export class InternalDownloadImageService {
       throw new HttpException({ message: 'url is required' }, 400);
     }
 
+    console.log('[Download Image] start', trimmed);
+
     const endpoint =
       this.config.get<string>('CF_R2_ENDPOINT') ??
       (this.config.get<string>('CF_ACCOUNT_ID')
@@ -77,6 +79,8 @@ export class InternalDownloadImageService {
         timeout: 20000,
       });
 
+      console.log('[Download Image] response', response);
+
       if (!response || !response.ok()) {
         const status = response?.status() ?? 0;
         throw new Error(`Image request failed: HTTP ${status}`);
@@ -94,6 +98,8 @@ export class InternalDownloadImageService {
           .digest('hex')
           .slice(0, 16) + '.jpg';
 
+      console.log('[Download Image] fetched and processed', loadedUrl, '→', id);
+
       await browser.close();
       browser = undefined;
     } catch (err) {
@@ -106,6 +112,7 @@ export class InternalDownloadImageService {
       }
       const message =
         err instanceof Error ? err.message : 'Download image failed';
+      console.warn('[Download Image] fetch failed', trimmed, message);
       throw new HttpException({ message }, 502);
     }
 
@@ -126,8 +133,10 @@ export class InternalDownloadImageService {
           ContentType: 'image/jpeg',
         }),
       );
+      console.log('[Download Image] uploaded to R2', key);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'R2 upload failed';
+      console.warn('[Download Image] R2 upload failed', key, message);
       throw new HttpException({ message }, 502);
     }
 
