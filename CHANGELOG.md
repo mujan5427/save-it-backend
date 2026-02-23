@@ -1,3 +1,10 @@
+## [1.31.2](https://github.com/mujan5427/save-it-backend/compare/v1.31.1...v1.31.2) (2026-02-23)
+
+
+### Bug Fixes
+
+* **Dockerfile, internal-screenshot:** enhance Chromium installation and Puppeteer launch options ([2527ff5](https://github.com/mujan5427/save-it-backend/commit/2527ff57849dc90c111b5b7eb51e9d1e85a17b65))
+
 ## [1.31.1](https://github.com/mujan5427/save-it-backend/compare/v1.31.0...v1.31.1) (2026-02-23)
 
 
