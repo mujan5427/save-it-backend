@@ -33,7 +33,15 @@ RUN pnpm run build
 # =========================
 FROM node:20-bookworm-slim
 
-RUN apt-get update -y && apt-get install -y openssl
+# openssl for Prisma; chromium + deps for Puppeteer (screenshot API)
+RUN apt-get update -y && apt-get install -y --no-install-recommends \
+  openssl \
+  chromium \
+  && rm -rf /var/lib/apt/lists/*
+
+# Use system Chromium instead of Puppeteer-bundled download
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 WORKDIR /app
 

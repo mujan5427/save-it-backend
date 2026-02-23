@@ -1,3 +1,6 @@
+packages:
+  - '.'
+
 onlyBuiltDependencies:
   - '@nestjs/core'
   - '@prisma/client'
@@ -5,3 +8,4 @@ onlyBuiltDependencies:
   - '@scarf/scarf'
   - '@swc/core'
   - prisma
+  - puppeteer

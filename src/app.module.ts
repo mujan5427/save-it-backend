@@ -8,6 +8,7 @@ import { PlatformsModule } from './platforms/platforms.module';
 import { EmailModule } from './email/email.module';
 import { InternalModule } from './internal/internal.module';
 import { CloudflareQueueModule } from './cloudflare-queue/cloudflare-queue.module';
+import { ScreenshotsController } from './screenshots/screenshots.controller';
 
 @Module({
   imports: [
@@ -22,7 +23,7 @@ import { CloudflareQueueModule } from './cloudflare-queue/cloudflare-queue.modul
     InternalModule,
     CloudflareQueueModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, ScreenshotsController],
   providers: [AppService],
 })
 export class AppModule {}
