@@ -33,11 +33,13 @@ RUN pnpm run build
 # =========================
 FROM node:20-bookworm-slim
 
-# openssl for Prisma; chromium + deps for Puppeteer (screenshot API)
+# openssl for Prisma; chromium + deps for Puppeteer (screenshot API); curl/nc for debugging
 RUN apt-get update -y && apt-get install -y --no-install-recommends \
   openssl \
   ca-certificates \
   chromium \
+  curl \
+  netcat-openbsd \
   && rm -rf /var/lib/apt/lists/* \
   && test -x /usr/bin/chromium || (echo "Chromium not found" && exit 1)
 
