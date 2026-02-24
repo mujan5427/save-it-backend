@@ -2,16 +2,19 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Body,
+  Param,
   Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 import { DeleteBookmarksDto } from './dto/delete-bookmarks.dto';
+import { UpdateBookmarkCustomDto } from './dto/update-bookmark-custom.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
 
 @ApiTags('bookmarks')
@@ -66,6 +69,8 @@ export class BookmarksController {
                   cover_photo_url: { type: 'string', nullable: true },
                   title: { type: 'string', nullable: true },
                   description: { type: 'string', nullable: true },
+                  custom_title: { type: 'string', nullable: true, description: '使用者自訂標題，有值時前端可優先顯示' },
+                  custom_cover_photo_url: { type: 'string', nullable: true, description: '使用者自訂圖片 URL，有值時前端可優先顯示' },
                   og_status: { type: 'string', enum: ['pending', 'processing', 'done', 'error'] },
                   createdAt: { type: 'string', format: 'date-time' },
                 },
@@ -155,5 +160,28 @@ export class BookmarksController {
   @Delete()
   removeBookmarks(@Body() dto: DeleteBookmarksDto) {
     return this.bookmarksService.removeBookmarks(dto.creator_email, dto.ids);
+  }
+
+  @ApiOperation({
+    summary: '更新書籤自訂標題與圖片',
+    description: '僅允許更新屬於該 creator_email 且未軟刪除的書籤。傳 null 或空字串可清除自訂欄位。',
+  })
+  @ApiParam({ name: 'id', description: '書籤 ID（user_bookmark.id）' })
+  @ApiBody({ type: UpdateBookmarkCustomDto })
+  @ApiResponse({
+    status: 200,
+    description: '更新成功',
+    schema: { example: { message: 'Bookmark custom data updated', custom_title: null, custom_cover_photo_url: null } },
+  })
+  @ApiResponse({ status: 404, description: '書籤不存在或無權限' })
+  @Patch(':id')
+  updateBookmarkCustom(
+    @Param('id') id: string,
+    @Body() dto: UpdateBookmarkCustomDto,
+  ) {
+    return this.bookmarksService.updateBookmarkCustom(id, dto.creator_email, {
+      custom_title: dto.custom_title,
+      custom_cover_photo_url: dto.custom_cover_photo_url,
+    });
   }
 }

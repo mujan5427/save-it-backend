@@ -8,7 +8,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
-/** 書籤列表項形狀（id 為 user_bookmark.id，url 相關欄位來自 urls 表） */
+/** 書籤列表項形狀（id 為 user_bookmark.id，url 相關欄位來自 urls 表，自訂欄位來自 user_bookmarks） */
 export type BookmarkListItem = {
   id: string;
   creator_email: string;
@@ -21,6 +21,8 @@ export type BookmarkListItem = {
   thumbnail_url: string | null;
   publisher: string | null;
   og_status: OgStatus;
+  custom_title: string | null;
+  custom_cover_photo_url: string | null;
   createdAt: Date;
 };
 
@@ -72,6 +74,8 @@ export class BookmarksService {
       thumbnail_url: ub.url.thumbnail_url,
       publisher: ub.url.publisher,
       og_status: ub.url.og_status,
+      custom_title: ub.custom_title,
+      custom_cover_photo_url: ub.custom_cover_photo_url,
       createdAt: ub.createdAt,
     }));
   }
@@ -157,6 +161,44 @@ export class BookmarksService {
       id: userBookmark.id,
       urlId: url.id,
       shouldEnqueue,
+    };
+  }
+
+  /** 更新書籤自訂標題與圖片：僅允許更新屬於該 creator_email 且未軟刪除的書籤；空字串正規化為 null。 */
+  async updateBookmarkCustom(
+    id: string,
+    creator_email: string,
+    data: { custom_title?: string | null; custom_cover_photo_url?: string | null },
+  ): Promise<{ message: string; custom_title: string | null; custom_cover_photo_url: string | null }> {
+    const row = await this.prisma.userBookmark.findFirst({
+      where: { id, creator_email, deletedAt: null },
+    });
+    if (!row) {
+      throw new NotFoundException('Bookmark not found');
+    }
+    const updateData: { custom_title?: string | null; custom_cover_photo_url?: string | null } = {};
+    if (data.custom_title !== undefined) {
+      updateData.custom_title = data.custom_title === '' ? null : data.custom_title;
+    }
+    if (data.custom_cover_photo_url !== undefined) {
+      updateData.custom_cover_photo_url =
+        data.custom_cover_photo_url === '' ? null : data.custom_cover_photo_url;
+    }
+    if (Object.keys(updateData).length === 0) {
+      return {
+        message: 'Bookmark custom data updated',
+        custom_title: row.custom_title,
+        custom_cover_photo_url: row.custom_cover_photo_url,
+      };
+    }
+    const updated = await this.prisma.userBookmark.update({
+      where: { id },
+      data: updateData,
+    });
+    return {
+      message: 'Bookmark custom data updated',
+      custom_title: updated.custom_title,
+      custom_cover_photo_url: updated.custom_cover_photo_url,
     };
   }
 
