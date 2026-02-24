@@ -48,11 +48,12 @@ model Url {
 }
 
 model UserBookmark {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   creator_email  String
   url_id         String
-  createdAt      DateTime @default(now())
-  url            Url      @relation(fields: [url_id], references: [id], onDelete: Cascade)
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  url            Url       @relation(fields: [url_id], references: [id], onDelete: Cascade)
 
   @@unique([creator_email, url_id])
   @@map("user_bookmarks")

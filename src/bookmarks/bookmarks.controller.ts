@@ -4,14 +4,14 @@ import {
   Post,
   Delete,
   Body,
-  Param,
   Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
+import { DeleteBookmarksDto } from './dto/delete-bookmarks.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
 
 @ApiTags('bookmarks')
@@ -139,11 +139,21 @@ export class BookmarksController {
     return result;
   }
 
-  @ApiOperation({ summary: '刪除書籤' })
-  @ApiParam({ name: 'id', description: '書籤 ID' })
-  @ApiResponse({ status: 200, description: '書籤刪除成功' })
-  @Delete(':id')
-  removeBookmark(@Param('id') id: string) {
-    return this.bookmarksService.removeBookmark(id);
+  @ApiOperation({
+    summary: '批次軟刪除書籤',
+    description: '依 id 陣列軟刪除書籤，僅會刪除屬於該 creator_email 的紀錄。同一 URL 被不同使用者儲存時，刪除互不影響。',
+  })
+  @ApiBody({
+    type: DeleteBookmarksDto,
+    description: 'ids：書籤 ID 陣列；creator_email：已登入使用者 email',
+  })
+  @ApiResponse({
+    status: 200,
+    description: '軟刪除成功',
+    schema: { example: { message: 'Bookmarks removed successfully', deletedCount: 2 } },
+  })
+  @Delete()
+  removeBookmarks(@Body() dto: DeleteBookmarksDto) {
+    return this.bookmarksService.removeBookmarks(dto.creator_email, dto.ids);
   }
 }

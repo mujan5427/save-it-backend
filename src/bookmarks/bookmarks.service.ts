@@ -53,10 +53,10 @@ export class BookmarksService {
     });
   }
 
-  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status */
+  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status。排除已軟刪除的書籤。 */
   async findByCreatorEmail(creator_email: string): Promise<BookmarkListItem[]> {
     const rows = await this.prisma.userBookmark.findMany({
-      where: { creator_email },
+      where: { creator_email, deletedAt: null },
       include: { url: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -117,42 +117,66 @@ export class BookmarksService {
       }
     }
 
-    try {
-      const userBookmark = await this.prisma.userBookmark.create({
-        data: {
-          creator_email: createBookmarkDto.creator_email,
-          url_id: url.id,
-        },
-      });
-      console.log(
-        '[BookmarksService] created user_bookmark id:',
-        userBookmark.id,
-        'url_id:',
-        url.id,
-      );
-      return {
-        success: true,
-        id: userBookmark.id,
-        urlId: url.id,
-        shouldEnqueue,
-      };
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        throw new ConflictException('Already saved');
+    // 若同一使用者曾儲存過此 URL 且已軟刪除，則還原該列；否則建立新列
+    const existing = await this.prisma.userBookmark.findFirst({
+      where: {
+        creator_email: createBookmarkDto.creator_email,
+        url_id: url.id,
+      },
+    });
+    if (existing) {
+      if (existing.deletedAt != null) {
+        await this.prisma.userBookmark.update({
+          where: { id: existing.id },
+          data: { deletedAt: null },
+        });
+        return {
+          success: true,
+          id: existing.id,
+          urlId: url.id,
+          shouldEnqueue: false,
+        };
       }
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      return { success: false, message };
+      throw new ConflictException('Already saved');
     }
+
+    const userBookmark = await this.prisma.userBookmark.create({
+      data: {
+        creator_email: createBookmarkDto.creator_email,
+        url_id: url.id,
+      },
+    });
+    console.log(
+      '[BookmarksService] created user_bookmark id:',
+      userBookmark.id,
+      'url_id:',
+      url.id,
+    );
+    return {
+      success: true,
+      id: userBookmark.id,
+      urlId: url.id,
+      shouldEnqueue,
+    };
   }
 
-  async removeBookmark(id: string) {
-    await this.prisma.userBookmark.delete({
-      where: { id },
+  /** 批次軟刪除：僅更新屬於該 creator_email 且尚未軟刪除的書籤，設 deletedAt。不屬於的 id 略過。 */
+  async removeBookmarks(
+    creator_email: string,
+    ids: string[],
+  ): Promise<{ message: string; deletedCount: number }> {
+    const result = await this.prisma.userBookmark.updateMany({
+      where: {
+        id: { in: ids },
+        creator_email,
+        deletedAt: null,
+      },
+      data: { deletedAt: new Date() },
     });
-    return { message: 'Bookmark removed successfully' };
+    return {
+      message: 'Bookmarks removed successfully',
+      deletedCount: result.count,
+    };
   }
 
   /**
