@@ -1,3 +1,10 @@
+# [1.39.0](https://github.com/mujan5427/save-it-backend/compare/v1.38.0...v1.39.0) (2026-02-24)
+
+
+### Features
+
+* **bookmarks:** implement soft delete functionality for bookmarks ([78ef160](https://github.com/mujan5427/save-it-backend/commit/78ef160e9129b547f40f477cde57617780ac5232))
+
 # [1.38.0](https://github.com/mujan5427/save-it-backend/compare/v1.37.0...v1.38.0) (2026-02-23)
 
 
