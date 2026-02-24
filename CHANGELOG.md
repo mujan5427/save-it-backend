@@ -1,3 +1,10 @@
+# [1.41.0](https://github.com/mujan5427/save-it-backend/compare/v1.40.0...v1.41.0) (2026-02-24)
+
+
+### Features
+
+* **upload:** implement image upload functionality to Cloudflare R2 ([71b1bf3](https://github.com/mujan5427/save-it-backend/commit/71b1bf39c1bdfe978ebc84f691c5fb63bdb3bd38))
+
 # [1.40.0](https://github.com/mujan5427/save-it-backend/compare/v1.39.0...v1.40.0) (2026-02-24)
 
 
