@@ -8,6 +8,7 @@ import { InternalScreenshotService } from './internal-screenshot.service';
 import { InternalDownloadImageController } from './internal-download-image.controller';
 import { InternalDownloadImageService } from './internal-download-image.service';
 import { InternalUrlsController } from './internal-urls.controller';
+import { R2UploadService } from './r2-upload.service';
 
 @Module({
   imports: [BookmarksModule],
@@ -18,6 +19,12 @@ import { InternalUrlsController } from './internal-urls.controller';
     InternalScreenshotController,
     InternalDownloadImageController,
   ],
-  providers: [InternalScrapeService, InternalScreenshotService, InternalDownloadImageService],
+  providers: [
+    InternalScrapeService,
+    InternalScreenshotService,
+    R2UploadService,
+    InternalDownloadImageService,
+  ],
+  exports: [R2UploadService],
 })
 export class InternalModule {}

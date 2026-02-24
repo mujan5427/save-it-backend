@@ -1,8 +1,7 @@
 import { Injectable, HttpException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { launchPuppeteer } from 'crawlee';
 import { createHash } from 'crypto';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { R2UploadService } from './r2-upload.service';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp = require('sharp') as typeof import('sharp');
 
@@ -14,7 +13,7 @@ const JPEG_QUALITY = 70;
 
 @Injectable()
 export class InternalDownloadImageService {
-  constructor(private readonly config: ConfigService) {}
+  constructor(private readonly r2Upload: R2UploadService) {}
 
   /**
    * Use Puppeteer to request the image URL, then upload the response body to Cloudflare R2.
@@ -27,25 +26,6 @@ export class InternalDownloadImageService {
     }
 
     console.log('[Download Image] start', trimmed);
-
-    const endpoint =
-      this.config.get<string>('CF_R2_ENDPOINT') ??
-      (this.config.get<string>('CF_ACCOUNT_ID')
-        ? `https://${this.config.get<string>('CF_ACCOUNT_ID')}.r2.cloudflarestorage.com`
-        : '');
-    const bucket = this.config.get<string>('CF_R2_BUCKET_NAME');
-    const accessKeyId = this.config.get<string>('CF_R2_ACCESS_KEY_ID');
-    const secretAccessKey = this.config.get<string>('CF_R2_SECRET_ACCESS_KEY');
-
-    if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
-      throw new HttpException(
-        {
-          message:
-            'R2 設定不完整：需設定 CF_R2_ENDPOINT、CF_R2_BUCKET_NAME、CF_R2_ACCESS_KEY_ID、CF_R2_SECRET_ACCESS_KEY',
-        },
-        500,
-      );
-    }
 
     const launchOptions: {
       headless: true;
@@ -117,29 +97,8 @@ export class InternalDownloadImageService {
     }
 
     const key = id;
-    const s3 = new S3Client({
-      region: 'auto',
-      endpoint,
-      credentials: { accessKeyId, secretAccessKey },
-      forcePathStyle: true,
-    });
-
-    try {
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: key,
-          Body: buffer,
-          ContentType: 'image/jpeg',
-        }),
-      );
-      console.log('[Download Image] uploaded to R2', key);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'R2 upload failed';
-      console.warn('[Download Image] R2 upload failed', key, message);
-      throw new HttpException({ message }, 502);
-    }
-
+    await this.r2Upload.uploadToR2(key, buffer, 'image/jpeg');
+    console.log('[Download Image] uploaded to R2', key);
     return { key };
   }
 }

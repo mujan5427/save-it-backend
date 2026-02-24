@@ -8,6 +8,7 @@ import { PlatformsModule } from './platforms/platforms.module';
 import { EmailModule } from './email/email.module';
 import { InternalModule } from './internal/internal.module';
 import { CloudflareQueueModule } from './cloudflare-queue/cloudflare-queue.module';
+import { UploadsModule } from './uploads/uploads.module';
 import { ScreenshotsController } from './screenshots/screenshots.controller';
 import { ImagesController } from './images/images.controller';
 
@@ -23,6 +24,7 @@ import { ImagesController } from './images/images.controller';
     EmailModule,
     InternalModule,
     CloudflareQueueModule,
+    UploadsModule,
   ],
   controllers: [AppController, ScreenshotsController, ImagesController],
   providers: [AppService],
