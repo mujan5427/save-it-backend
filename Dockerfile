@@ -40,6 +40,7 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
   chromium \
   curl \
   netcat-openbsd \
+  postgresql-client \
   && rm -rf /var/lib/apt/lists/* \
   && test -x /usr/bin/chromium || (echo "Chromium not found" && exit 1)
 
