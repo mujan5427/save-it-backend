@@ -1,3 +1,10 @@
+# [1.40.0](https://github.com/mujan5427/save-it-backend/compare/v1.39.0...v1.40.0) (2026-02-24)
+
+
+### Features
+
+* **bookmarks:** add custom title and cover photo fields to UserBookmark model ([add5d5c](https://github.com/mujan5427/save-it-backend/commit/add5d5c0ba97a234e0aace590f702dcd701ba821))
+
 # [1.39.0](https://github.com/mujan5427/save-it-backend/compare/v1.38.0...v1.39.0) (2026-02-24)
 
 
