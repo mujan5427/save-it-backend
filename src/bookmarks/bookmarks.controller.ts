@@ -13,6 +13,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
+import { CreateCategoryDto } from './dto/create-category.dto';
 import { DeleteBookmarksDto } from './dto/delete-bookmarks.dto';
 import { UpdateBookmarkCustomDto } from './dto/update-bookmark-custom.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
@@ -26,10 +27,15 @@ export class BookmarksController {
   ) {}
 
   @ApiOperation({ summary: '創建新分類' })
+  @ApiBody({
+    type: CreateCategoryDto,
+    description: '分類名稱',
+    examples: { default: { summary: '請求範例', value: { name: '工作' } } },
+  })
   @ApiResponse({ status: 201, description: '分類創建成功' })
   @Post('categories')
-  createCategory(@Body('name') name: string) {
-    return this.bookmarksService.createCategory(name);
+  createCategory(@Body() dto: CreateCategoryDto) {
+    return this.bookmarksService.createCategory(dto.name);
   }
 
   @ApiOperation({ summary: '獲取所有分類' })
