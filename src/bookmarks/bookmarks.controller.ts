@@ -14,6 +14,8 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from 
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
+import { UpdateCategoryDto } from './dto/update-category.dto';
+import { AssignBookmarkCategoryDto } from './dto/assign-bookmark-category.dto';
 import { DeleteBookmarksDto } from './dto/delete-bookmarks.dto';
 import { UpdateBookmarkCustomDto } from './dto/update-bookmark-custom.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
@@ -43,6 +45,28 @@ export class BookmarksController {
   @Get('categories')
   getCategories() {
     return this.bookmarksService.getCategories();
+  }
+
+  @ApiOperation({ summary: '更新分類名稱' })
+  @ApiParam({ name: 'id', description: '分類 ID' })
+  @ApiBody({ type: UpdateCategoryDto })
+  @ApiResponse({ status: 200, description: '更新成功' })
+  @ApiResponse({ status: 404, description: '分類不存在' })
+  @Patch('categories/:id')
+  updateCategory(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
+    return this.bookmarksService.updateCategory(id, dto.name);
+  }
+
+  @ApiOperation({
+    summary: '刪除指定分類',
+    description: '刪除後該分類下書籤的 category_id 會由 DB 自動清空（移出分類）。',
+  })
+  @ApiParam({ name: 'id', description: '分類 ID' })
+  @ApiResponse({ status: 200, description: '刪除成功', schema: { example: { message: 'Category deleted' } } })
+  @ApiResponse({ status: 404, description: '分類不存在' })
+  @Delete('categories/:id')
+  deleteCategory(@Param('id') id: string) {
+    return this.bookmarksService.deleteCategory(id);
   }
 
   @ApiOperation({
@@ -77,6 +101,8 @@ export class BookmarksController {
                   description: { type: 'string', nullable: true },
                   custom_title: { type: 'string', nullable: true, description: '使用者自訂標題，有值時前端可優先顯示' },
                   custom_cover_photo_url: { type: 'string', nullable: true, description: '使用者自訂圖片 URL，有值時前端可優先顯示' },
+                  category_id: { type: 'string', nullable: true, description: '所屬分類 ID' },
+                  category_name: { type: 'string', nullable: true, description: '所屬分類名稱' },
                   og_status: { type: 'string', enum: ['pending', 'processing', 'done', 'error'] },
                   createdAt: { type: 'string', format: 'date-time' },
                 },
@@ -189,5 +215,25 @@ export class BookmarksController {
       custom_title: dto.custom_title,
       custom_cover_photo_url: dto.custom_cover_photo_url,
     });
+  }
+
+  @ApiOperation({
+    summary: '將書籤加入或移出分類',
+    description: '僅書籤擁有者（creator_email）可操作。一個書籤僅能屬於一個分類。傳 category_id 為 null 或省略表示移出分類。',
+  })
+  @ApiParam({ name: 'id', description: '書籤 ID（user_bookmark.id）' })
+  @ApiBody({ type: AssignBookmarkCategoryDto })
+  @ApiResponse({
+    status: 200,
+    description: '更新成功',
+    schema: { example: { message: 'Bookmark category updated', category_id: null } },
+  })
+  @ApiResponse({ status: 404, description: '書籤或分類不存在或無權限' })
+  @Patch(':id/category')
+  assignBookmarkToCategory(
+    @Param('id') id: string,
+    @Body() dto: AssignBookmarkCategoryDto,
+  ) {
+    return this.bookmarksService.assignBookmarkToCategory(id, dto.creator_email, dto.category_id);
   }
 }

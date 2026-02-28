@@ -16,9 +16,10 @@ datasource db {
 }
 
 model Category {
-  id        String   @id @default(uuid())
-  name      String
-  createdAt DateTime @default(now())
+  id             String         @id @default(uuid())
+  name           String
+  createdAt      DateTime       @default(now())
+  user_bookmarks UserBookmark[]
 
   @@map("categories")
 }
@@ -51,11 +52,13 @@ model UserBookmark {
   id                    String    @id @default(uuid())
   creator_email         String
   url_id                String
+  category_id           String?   @map("category_id")
   deletedAt             DateTime?
   custom_title          String?
   custom_cover_photo_url String?
   createdAt             DateTime  @default(now())
-  url                   Url      @relation(fields: [url_id], references: [id], onDelete: Cascade)
+  url                   Url       @relation(fields: [url_id], references: [id], onDelete: Cascade)
+  category              Category? @relation(fields: [category_id], references: [id], onDelete: SetNull)
 
   @@unique([creator_email, url_id])
   @@map("user_bookmarks")

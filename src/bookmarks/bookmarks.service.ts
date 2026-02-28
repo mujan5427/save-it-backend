@@ -23,6 +23,8 @@ export type BookmarkListItem = {
   og_status: OgStatus;
   custom_title: string | null;
   custom_cover_photo_url: string | null;
+  category_id: string | null;
+  category_name: string | null;
   createdAt: Date;
 };
 
@@ -55,29 +57,92 @@ export class BookmarksService {
     });
   }
 
+  /** 更新分類名稱；分類不存在則 404。 */
+  async updateCategory(id: string, name: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { id },
+    });
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+    return this.prisma.category.update({
+      where: { id },
+      data: { name },
+    });
+  }
+
+  /** 刪除分類；分類不存在則 404。刪除後該分類下書籤的 category_id 由 DB ON DELETE SET NULL 自動清空。 */
+  async deleteCategory(id: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { id },
+    });
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+    await this.prisma.category.delete({
+      where: { id },
+    });
+    return { message: 'Category deleted' };
+  }
+
+  /** 將書籤加入或移出分類；僅書籤擁有者可操作。一個書籤僅能屬於一個分類。category_id 為 null 或省略表示移出分類。 */
+  async assignBookmarkToCategory(
+    bookmarkId: string,
+    creator_email: string,
+    category_id: string | null | undefined,
+  ): Promise<{ message: string; category_id: string | null }> {
+    const bookmark = await this.prisma.userBookmark.findFirst({
+      where: { id: bookmarkId, creator_email, deletedAt: null },
+    });
+    if (!bookmark) {
+      throw new NotFoundException('Bookmark not found');
+    }
+    const categoryIdToSet = category_id == null || category_id === '' ? null : category_id;
+    if (categoryIdToSet != null) {
+      const category = await this.prisma.category.findUnique({
+        where: { id: categoryIdToSet },
+      });
+      if (!category) {
+        throw new NotFoundException('Category not found');
+      }
+    }
+    const updated = await this.prisma.userBookmark.update({
+      where: { id: bookmarkId },
+      data: { category_id: categoryIdToSet },
+    });
+    return {
+      message: 'Bookmark category updated',
+      category_id: updated.category_id,
+    };
+  }
+
   /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status。排除已軟刪除的書籤。 */
   async findByCreatorEmail(creator_email: string): Promise<BookmarkListItem[]> {
     const rows = await this.prisma.userBookmark.findMany({
       where: { creator_email, deletedAt: null },
-      include: { url: true },
+      include: { url: true, category: true },
       orderBy: { createdAt: 'desc' },
     });
-    return rows.map((ub) => ({
-      id: ub.id,
-      creator_email: ub.creator_email,
-      url: ub.url.canonical_url ?? ub.url.original_url,
-      original_url: ub.url.original_url,
-      canonical_url: ub.url.canonical_url,
-      title: ub.url.title,
-      description: ub.url.description,
-      cover_photo_url: ub.url.cover_photo_url,
-      thumbnail_url: ub.url.thumbnail_url,
-      publisher: ub.url.publisher,
-      og_status: ub.url.og_status,
-      custom_title: ub.custom_title,
-      custom_cover_photo_url: ub.custom_cover_photo_url,
-      createdAt: ub.createdAt,
-    }));
+    return rows
+      .filter((ub): ub is typeof ub & { url: NonNullable<typeof ub.url> } => ub.url != null)
+      .map((ub) => ({
+        id: ub.id,
+        creator_email: ub.creator_email,
+        url: ub.url.canonical_url ?? ub.url.original_url,
+        original_url: ub.url.original_url,
+        canonical_url: ub.url.canonical_url,
+        title: ub.url.title,
+        description: ub.url.description,
+        cover_photo_url: ub.url.cover_photo_url,
+        thumbnail_url: ub.url.thumbnail_url,
+        publisher: ub.url.publisher,
+        og_status: ub.url.og_status,
+        custom_title: ub.custom_title,
+        custom_cover_photo_url: ub.custom_cover_photo_url,
+        category_id: ub.category?.id ?? null,
+        category_name: ub.category?.name ?? null,
+        createdAt: ub.createdAt,
+      }));
   }
 
   async createBookmark(
