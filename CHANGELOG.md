@@ -1,3 +1,11 @@
+# [1.42.0](https://github.com/mujan5427/save-it-backend/compare/v1.41.3...v1.42.0) (2026-02-28)
+
+
+### Features
+
+* **bookmarks:** add create category functionality ([e570f67](https://github.com/mujan5427/save-it-backend/commit/e570f67184e674f32ac38c2f655147ad4e02f991))
+* **bookmarks:** enhance category management and bookmark categorization ([fd86ec5](https://github.com/mujan5427/save-it-backend/commit/fd86ec503c0fd2754bb84335f387aba959302d20))
+
 ## [1.41.3](https://github.com/mujan5427/save-it-backend/compare/v1.41.2...v1.41.3) (2026-02-28)
 
 ## [1.41.2](https://github.com/mujan5427/save-it-backend/compare/v1.41.1...v1.41.2) (2026-02-24)
