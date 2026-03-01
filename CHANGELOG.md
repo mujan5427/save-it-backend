@@ -1,3 +1,10 @@
+# [1.43.0](https://github.com/mujan5427/save-it-backend/compare/v1.42.0...v1.43.0) (2026-03-01)
+
+
+### Features
+
+* **bookmarks:** implement batch delete for categories ([18631ac](https://github.com/mujan5427/save-it-backend/commit/18631acaa8af76bf21bb94270c6323d5447d3cbd))
+
 # [1.42.0](https://github.com/mujan5427/save-it-backend/compare/v1.41.3...v1.42.0) (2026-02-28)
 
 
