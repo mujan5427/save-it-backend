@@ -1,3 +1,10 @@
+# [1.44.0](https://github.com/mujan5427/save-it-backend/compare/v1.43.0...v1.44.0) (2026-03-01)
+
+
+### Features
+
+* **bookmarks:** filter bookmarks by non-null category_id in findByCreatorEmail method ([2febc77](https://github.com/mujan5427/save-it-backend/commit/2febc777caa46bac33926bbc1279fdaaee736a92))
+
 # [1.43.0](https://github.com/mujan5427/save-it-backend/compare/v1.42.0...v1.43.0) (2026-03-01)
 
 
