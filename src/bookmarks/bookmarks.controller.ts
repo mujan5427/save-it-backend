@@ -17,6 +17,7 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { AssignBookmarkCategoryDto } from './dto/assign-bookmark-category.dto';
 import { DeleteBookmarksDto } from './dto/delete-bookmarks.dto';
+import { DeleteCategoriesDto } from './dto/delete-categories.dto';
 import { UpdateBookmarkCustomDto } from './dto/update-bookmark-custom.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
 
@@ -58,15 +59,22 @@ export class BookmarksController {
   }
 
   @ApiOperation({
-    summary: '刪除指定分類',
-    description: '刪除後該分類下書籤的 category_id 會由 DB 自動清空（移出分類）。',
+    summary: '批次刪除分類',
+    description: '依 ids 陣列刪除多個分類（可只傳一個 id，原功能不變）。刪除後該分類下書籤的 category_id 會由 DB 自動清空（移出分類）。任一 id 對應分類不存在則 404。',
   })
-  @ApiParam({ name: 'id', description: '分類 ID' })
-  @ApiResponse({ status: 200, description: '刪除成功', schema: { example: { message: 'Category deleted' } } })
-  @ApiResponse({ status: 404, description: '分類不存在' })
-  @Delete('categories/:id')
-  deleteCategory(@Param('id') id: string) {
-    return this.bookmarksService.deleteCategory(id);
+  @ApiBody({
+    type: DeleteCategoriesDto,
+    description: 'ids：要刪除的分類 ID 陣列',
+  })
+  @ApiResponse({
+    status: 200,
+    description: '刪除成功',
+    schema: { example: { message: 'Categories deleted', deletedCount: 2 } },
+  })
+  @ApiResponse({ status: 404, description: '任一分類不存在' })
+  @Delete('categories')
+  deleteCategories(@Body() dto: DeleteCategoriesDto) {
+    return this.bookmarksService.deleteCategories(dto.ids);
   }
 
   @ApiOperation({

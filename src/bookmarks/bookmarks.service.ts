@@ -71,18 +71,22 @@ export class BookmarksService {
     });
   }
 
-  /** 刪除分類；分類不存在則 404。刪除後該分類下書籤的 category_id 由 DB ON DELETE SET NULL 自動清空。 */
-  async deleteCategory(id: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { id },
+  /** 批次刪除分類；任一分類不存在則 404。刪除後該分類下書籤的 category_id 由 DB ON DELETE SET NULL 自動清空。 */
+  async deleteCategories(ids: string[]): Promise<{ message: string; deletedCount: number }> {
+    const found = await this.prisma.category.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
     });
-    if (!category) {
+    if (found.length !== ids.length) {
       throw new NotFoundException('Category not found');
     }
-    await this.prisma.category.delete({
-      where: { id },
+    const result = await this.prisma.category.deleteMany({
+      where: { id: { in: ids } },
     });
-    return { message: 'Category deleted' };
+    return {
+      message: 'Categories deleted',
+      deletedCount: result.count,
+    };
   }
 
   /** 將書籤加入或移出分類；僅書籤擁有者可操作。一個書籤僅能屬於一個分類。category_id 為 null 或省略表示移出分類。 */
