@@ -133,6 +133,65 @@ export class BookmarksController {
   }
 
   @ApiOperation({
+    summary: '取得指定分類中的書籤列表',
+    description: '回傳資料結構同 GET /bookmarks。分類不存在則 404。',
+  })
+  @ApiParam({ name: 'categoryId', description: '分類 ID' })
+  @ApiQuery({
+    name: 'creator_email',
+    description: '已登入使用者的 email',
+    example: 'user@example.com',
+    required: true,
+  })
+  @ApiResponse({
+    status: 200,
+    description: '成功，data 為該分類內書籤陣列（依建立時間降序）',
+    schema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['success'] },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              url: { type: 'string' },
+              creator_email: { type: 'string' },
+              cover_photo_url: { type: 'string', nullable: true },
+              title: { type: 'string', nullable: true },
+              description: { type: 'string', nullable: true },
+              custom_title: { type: 'string', nullable: true },
+              custom_cover_photo_url: { type: 'string', nullable: true },
+              category_id: { type: 'string', nullable: true },
+              category_name: { type: 'string', nullable: true },
+              og_status: { type: 'string', enum: ['pending', 'processing', 'done', 'error'] },
+              createdAt: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({ status: 404, description: '分類不存在' })
+  @Get('categories/:categoryId/bookmarks')
+  async getBookmarksByCategory(
+    @Param('categoryId') categoryId: string,
+    @Query('creator_email') creator_email: string,
+  ) {
+    const email = creator_email?.trim();
+    if (!email) {
+      return { status: 'fail' as const, data: null };
+    }
+    const bookmarks =
+      await this.bookmarksService.findByCreatorEmailAndCategoryId(
+        email,
+        categoryId,
+      );
+    return { status: 'success' as const, data: bookmarks };
+  }
+
+  @ApiOperation({
     summary: '創建新書籤',
     description: '必填：url、creator_email。回應僅包含是否成功。',
   })
