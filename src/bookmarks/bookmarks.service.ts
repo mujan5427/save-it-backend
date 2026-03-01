@@ -12,9 +12,7 @@ import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 export type BookmarkListItem = {
   id: string;
   creator_email: string;
-  url: string; // canonical_url ?? original_url，方便連結與顯示
-  original_url: string;
-  canonical_url: string | null;
+  url: string;
   title: string | null;
   description: string | null;
   cover_photo_url: string | null;
@@ -138,9 +136,7 @@ export class BookmarksService {
       .map((ub) => ({
         id: ub.id,
         creator_email: ub.creator_email,
-        url: ub.url.canonical_url ?? ub.url.original_url,
-        original_url: ub.url.original_url,
-        canonical_url: ub.url.canonical_url,
+        url: ub.url.original_url ?? ub.url.canonical_url,
         title: ub.url.title,
         description: ub.url.description,
         cover_photo_url: ub.url.cover_photo_url,
