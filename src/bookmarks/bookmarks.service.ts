@@ -120,10 +120,10 @@ export class BookmarksService {
     };
   }
 
-  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status。排除已軟刪除的書籤。 */
+  /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status。排除已軟刪除的書籤。僅回傳 category_id 非 null 的項目。 */
   async findByCreatorEmail(creator_email: string): Promise<BookmarkListItem[]> {
     const rows = await this.prisma.userBookmark.findMany({
-      where: { creator_email, deletedAt: null },
+      where: { creator_email, deletedAt: null, category_id: { not: null } },
       include: { url: true, category: true },
       orderBy: { createdAt: 'desc' },
     });
