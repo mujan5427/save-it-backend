@@ -72,7 +72,9 @@ export class BookmarksService {
   }
 
   /** 批次刪除分類；任一分類不存在則 404。刪除後該分類下書籤的 category_id 由 DB ON DELETE SET NULL 自動清空。 */
-  async deleteCategories(ids: string[]): Promise<{ message: string; deletedCount: number }> {
+  async deleteCategories(
+    ids: string[],
+  ): Promise<{ message: string; deletedCount: number }> {
     const found = await this.prisma.category.findMany({
       where: { id: { in: ids } },
       select: { id: true },
@@ -101,7 +103,8 @@ export class BookmarksService {
     if (!bookmark) {
       throw new NotFoundException('Bookmark not found');
     }
-    const categoryIdToSet = category_id == null || category_id === '' ? null : category_id;
+    const categoryIdToSet =
+      category_id == null || category_id === '' ? null : category_id;
     if (categoryIdToSet != null) {
       const category = await this.prisma.category.findUnique({
         where: { id: categoryIdToSet },
@@ -123,12 +126,15 @@ export class BookmarksService {
   /** 依 creator_email 查詢書籤，回傳陣列（依 createdAt 降序），含 url 的 original_url, canonical_url, title, description, cover_photo_url, thumbnail_url, publisher, og_status。排除已軟刪除的書籤。僅回傳 category_id 非 null 的項目。 */
   async findByCreatorEmail(creator_email: string): Promise<BookmarkListItem[]> {
     const rows = await this.prisma.userBookmark.findMany({
-      where: { creator_email, deletedAt: null, category_id: { not: null } },
+      where: { creator_email, deletedAt: null, category_id: null },
       include: { url: true, category: true },
       orderBy: { createdAt: 'desc' },
     });
     return rows
-      .filter((ub): ub is typeof ub & { url: NonNullable<typeof ub.url> } => ub.url != null)
+      .filter(
+        (ub): ub is typeof ub & { url: NonNullable<typeof ub.url> } =>
+          ub.url != null,
+      )
       .map((ub) => ({
         id: ub.id,
         creator_email: ub.creator_email,
@@ -237,17 +243,28 @@ export class BookmarksService {
   async updateBookmarkCustom(
     id: string,
     creator_email: string,
-    data: { custom_title?: string | null; custom_cover_photo_url?: string | null },
-  ): Promise<{ message: string; custom_title: string | null; custom_cover_photo_url: string | null }> {
+    data: {
+      custom_title?: string | null;
+      custom_cover_photo_url?: string | null;
+    },
+  ): Promise<{
+    message: string;
+    custom_title: string | null;
+    custom_cover_photo_url: string | null;
+  }> {
     const row = await this.prisma.userBookmark.findFirst({
       where: { id, creator_email, deletedAt: null },
     });
     if (!row) {
       throw new NotFoundException('Bookmark not found');
     }
-    const updateData: { custom_title?: string | null; custom_cover_photo_url?: string | null } = {};
+    const updateData: {
+      custom_title?: string | null;
+      custom_cover_photo_url?: string | null;
+    } = {};
     if (data.custom_title !== undefined) {
-      updateData.custom_title = data.custom_title === '' ? null : data.custom_title;
+      updateData.custom_title =
+        data.custom_title === '' ? null : data.custom_title;
     }
     if (data.custom_cover_photo_url !== undefined) {
       updateData.custom_cover_photo_url =
@@ -352,9 +369,11 @@ export class BookmarksService {
     const updateData: Prisma.UrlUpdateInput = {
       og_status: data.og_status as OgStatus,
     };
-    if (data.canonical_url !== undefined) updateData.canonical_url = data.canonical_url;
+    if (data.canonical_url !== undefined)
+      updateData.canonical_url = data.canonical_url;
     if (data.title !== undefined) updateData.title = data.title;
-    if (data.description !== undefined) updateData.description = data.description;
+    if (data.description !== undefined)
+      updateData.description = data.description;
     if (data.cover_photo_url !== undefined)
       updateData.cover_photo_url = data.cover_photo_url;
     if (data.thumbnail_url !== undefined)
