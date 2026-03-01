@@ -1,3 +1,10 @@
+# [1.45.0](https://github.com/mujan5427/save-it-backend/compare/v1.44.1...v1.45.0) (2026-03-01)
+
+
+### Features
+
+* **bookmarks:** add endpoint to retrieve bookmarks by category ([bb25910](https://github.com/mujan5427/save-it-backend/commit/bb2591060bb850a3d6ae49b1b867c37f4e508371))
+
 ## [1.44.1](https://github.com/mujan5427/save-it-backend/compare/v1.44.0...v1.44.1) (2026-03-01)
 
 # [1.44.0](https://github.com/mujan5427/save-it-backend/compare/v1.43.0...v1.44.0) (2026-03-01)
