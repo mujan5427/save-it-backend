@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiConsumes,
   ApiBody,
+  ApiBearerAuth,
+  ApiHeader,
 } from '@nestjs/swagger';
 import {
   UploadsService,
@@ -24,6 +26,12 @@ import {
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 @ApiTags('uploads')
+@ApiBearerAuth('bearer')
+@ApiHeader({
+  name: 'Authorization',
+  description: 'Bearer <access_token>，請填入 Supabase Auth 的 access token',
+  required: true,
+})
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}

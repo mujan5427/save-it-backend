@@ -6,6 +6,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
 import { Response } from 'express';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -16,6 +17,13 @@ const SCREENSHOTS_DIR = path.resolve(process.cwd(), 'storage', 'screenshots');
  * Serves screenshot files at GET /screenshots/:filename.
  * Filename must be a single path segment (e.g. abc123.png) to avoid path traversal.
  */
+@ApiTags('screenshots')
+@ApiBearerAuth('bearer')
+@ApiHeader({
+  name: 'Authorization',
+  description: 'Bearer <access_token>，請填入 Supabase Auth 的 access token',
+  required: true,
+})
 @Controller('screenshots')
 export class ScreenshotsController {
   @Get(':filename')

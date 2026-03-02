@@ -6,6 +6,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
 import { Response } from 'express';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -25,6 +26,13 @@ const EXT_TO_CONTENT_TYPE: Record<string, string> = {
 /**
  * Serves downloaded image files at GET /images/:filename.
  */
+@ApiTags('images')
+@ApiBearerAuth('bearer')
+@ApiHeader({
+  name: 'Authorization',
+  description: 'Bearer <access_token>，請填入 Supabase Auth 的 access token',
+  required: true,
+})
 @Controller('images')
 export class ImagesController {
   @Get(':filename')

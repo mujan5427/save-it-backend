@@ -10,7 +10,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -22,6 +22,12 @@ import { UpdateBookmarkCustomDto } from './dto/update-bookmark-custom.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
 
 @ApiTags('bookmarks')
+@ApiBearerAuth('bearer')
+@ApiHeader({
+  name: 'Authorization',
+  description: 'Bearer <access_token>，請填入 Supabase Auth 的 access token',
+  required: true,
+})
 @Controller('bookmarks')
 export class BookmarksController {
   constructor(
