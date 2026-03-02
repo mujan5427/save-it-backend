@@ -1,3 +1,10 @@
+# [1.46.0](https://github.com/mujan5427/save-it-backend/compare/v1.45.0...v1.46.0) (2026-03-02)
+
+
+### Features
+
+* **auth:** implement Supabase authentication module ([63318de](https://github.com/mujan5427/save-it-backend/commit/63318deb5da3d2f033ce3061d2169adf3e31ad7d))
+
 # [1.45.0](https://github.com/mujan5427/save-it-backend/compare/v1.44.1...v1.45.0) (2026-03-01)
 
 
