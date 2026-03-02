@@ -1,3 +1,10 @@
+## [1.46.2](https://github.com/mujan5427/save-it-backend/compare/v1.46.1...v1.46.2) (2026-03-02)
+
+
+### Bug Fixes
+
+* update CORS origin to use environment variable ([d809b04](https://github.com/mujan5427/save-it-backend/commit/d809b0426b2da9d27396218cec34b49bdd2c6b9e))
+
 ## [1.46.1](https://github.com/mujan5427/save-it-backend/compare/v1.46.0...v1.46.1) (2026-03-02)
 
 # [1.46.0](https://github.com/mujan5427/save-it-backend/compare/v1.45.0...v1.46.0) (2026-03-02)
