@@ -33,6 +33,9 @@ RUN pnpm run build
 # =========================
 FROM node:20-bookworm-slim
 
+# Set production environment
+ENV NODE_ENV=production
+
 # openssl for Prisma; chromium + deps for Puppeteer (screenshot API); curl/nc for debugging
 RUN apt-get update -y && apt-get install -y --no-install-recommends \
   openssl \
