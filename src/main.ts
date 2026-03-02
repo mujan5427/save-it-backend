@@ -34,13 +34,10 @@ async function bootstrap() {
         },
         'bearer',
       )
-      .addTag('auth', 'Supabase Auth：發行/驗證/refresh token')
       .addTag('bookmarks', '書籤 API')
       .addTag('email', 'Email Webhook')
       .addTag('internal', '內部 API')
       .addTag('uploads', '上傳 API')
-      .addTag('screenshots', '截圖檔案')
-      .addTag('images', '圖片檔案')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
