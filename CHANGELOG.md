@@ -1,3 +1,10 @@
+# [1.47.0](https://github.com/mujan5427/save-it-backend/compare/v1.46.2...v1.47.0) (2026-03-04)
+
+
+### Features
+
+* **email:** add URL validation for web page links ([a60d2bb](https://github.com/mujan5427/save-it-backend/commit/a60d2bb8cb01be3da35fb4853b4a040a7665ad7a))
+
 ## [1.46.2](https://github.com/mujan5427/save-it-backend/compare/v1.46.1...v1.46.2) (2026-03-02)
 
 
