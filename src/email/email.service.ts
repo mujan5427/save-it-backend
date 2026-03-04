@@ -14,6 +14,77 @@ export interface WebhookUploadedFile {
 
 const linkify = linkifyIt();
 
+/** 僅保留「真正的網頁 URL」：
+ *  - 第一層：依副檔名排除圖片 / JS / CSS / 影音 / 字型 / 追蹤像素 / 一般 CDN 靜態資源
+ *  - 第二層：僅接受 http / https 協定（排除 mailto 等）
+ */
+function isProbablyWebPageUrl(rawUrl: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    // 非合法 URL（或相對路徑），一律忽略
+    return false;
+  }
+
+  // 第二層：協定過濾，只保留 http / https
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+
+  // 第一層：副檔名過濾
+  const pathname = url.pathname.toLowerCase();
+  const lastDotIndex = pathname.lastIndexOf('.');
+  if (lastDotIndex === -1) {
+    // 沒有副檔名，大多可能是 HTML 頁面（例如 /posts/123），保留
+    return true;
+  }
+
+  const ext = pathname.slice(lastDotIndex + 1);
+  const blockedExtensions = new Set([
+    // 圖片 / 追蹤像素
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'avif',
+    'svg',
+    'ico',
+    // JS / CSS
+    'js',
+    'mjs',
+    'cjs',
+    'css',
+    // 影音檔
+    'mp4',
+    'webm',
+    'mov',
+    'avi',
+    'm4v',
+    'wmv',
+    'mp3',
+    'wav',
+    'ogg',
+    'flac',
+    // 字型
+    'woff',
+    'woff2',
+    'ttf',
+    'otf',
+    'eot',
+    // 一般常見靜態資源
+    'zip',
+    'rar',
+    '7z',
+    'tar',
+    'gz',
+    'pdf',
+  ]);
+
+  if (blockedExtensions.has(ext)) return false;
+
+  return true;
+}
+
 /** 正規化為字串並移除 UTF-8 BOM，避免 linkify-it 無法辨識行首 URL（parsed.text 可能為 Buffer） */
 function normalizeForLinkify(s: unknown): string {
   let str: string;
@@ -32,7 +103,7 @@ function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
   const urls: string[] = [];
   for (const m of [...fromText, ...fromHtml]) {
     const u = m.url;
-    if (!seen.has(u)) {
+    if (!seen.has(u) && isProbablyWebPageUrl(u)) {
       seen.add(u);
       urls.push(u);
     }
