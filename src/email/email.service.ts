@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { simpleParser } from 'mailparser';
 import { BookmarksService } from '../bookmarks/bookmarks.service';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
+import { BLOCKED_URL_EXTENSIONS } from './url-filters';
+import { BLOCKED_URL_DOMAINS } from './domain-blacklist';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const linkifyIt = require('linkify-it');
 
@@ -30,6 +32,10 @@ function isProbablyWebPageUrl(rawUrl: string): boolean {
   // 第二層：協定過濾，只保留 http / https
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
 
+  // 第三層：網域黑名單過濾（完全比對 hostname）
+  const hostname = url.hostname.toLowerCase();
+  if (BLOCKED_URL_DOMAINS.has(hostname)) return false;
+
   // 第一層：副檔名過濾
   const pathname = url.pathname.toLowerCase();
   const lastDotIndex = pathname.lastIndexOf('.');
@@ -39,48 +45,7 @@ function isProbablyWebPageUrl(rawUrl: string): boolean {
   }
 
   const ext = pathname.slice(lastDotIndex + 1);
-  const blockedExtensions = new Set([
-    // 圖片 / 追蹤像素
-    'jpg',
-    'jpeg',
-    'png',
-    'gif',
-    'webp',
-    'avif',
-    'svg',
-    'ico',
-    // JS / CSS
-    'js',
-    'mjs',
-    'cjs',
-    'css',
-    // 影音檔
-    'mp4',
-    'webm',
-    'mov',
-    'avi',
-    'm4v',
-    'wmv',
-    'mp3',
-    'wav',
-    'ogg',
-    'flac',
-    // 字型
-    'woff',
-    'woff2',
-    'ttf',
-    'otf',
-    'eot',
-    // 一般常見靜態資源
-    'zip',
-    'rar',
-    '7z',
-    'tar',
-    'gz',
-    'pdf',
-  ]);
-
-  if (blockedExtensions.has(ext)) return false;
+  if (BLOCKED_URL_EXTENSIONS.has(ext)) return false;
 
   return true;
 }
