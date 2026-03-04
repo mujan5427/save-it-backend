@@ -1,3 +1,10 @@
+# [1.48.0](https://github.com/mujan5427/save-it-backend/compare/v1.47.0...v1.48.0) (2026-03-04)
+
+
+### Features
+
+* **email:** implement domain and extension blacklists for URL validation ([0fae94b](https://github.com/mujan5427/save-it-backend/commit/0fae94bab2065485d7dc8db70056a69a59607f76))
+
 # [1.47.0](https://github.com/mujan5427/save-it-backend/compare/v1.46.2...v1.47.0) (2026-03-04)
 
 
