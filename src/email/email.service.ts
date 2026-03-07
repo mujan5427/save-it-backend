@@ -60,12 +60,43 @@ function normalizeForLinkify(s: unknown): string {
   return str.replace(/^\uFEFF/, '');
 }
 
-/** 從純文字或 HTML 中擷取所有 URL，合併後去重（保留順序） */
+/** 正規化 path 用於比較：去掉尾端斜線，空則為 '/' */
+function normalizePathForCompare(url: URL): string {
+  const path = url.pathname.replace(/\/+$/, '');
+  return path || '/';
+}
+
+/** 取得 (protocol, domain, path) 鍵，用於「相同 path 只留一筆」分組 */
+function getProtocolDomainPathKey(url: URL): string {
+  const domain = url.hostname.toLowerCase();
+  const path = normalizePathForCompare(url);
+  return `${url.protocol}//${domain}${path}`;
+}
+
+/** A 是 B 的子集合：protocol、domain 相同，且 A 的 path 是 B 的 path 的嚴格前綴 */
+function isUrlSubsetOf(urlA: string, urlB: string): boolean {
+  try {
+    const a = new URL(urlA);
+    const b = new URL(urlB);
+    if (a.protocol !== b.protocol) return false;
+    if (a.hostname.toLowerCase() !== b.hostname.toLowerCase()) return false;
+    const pathA = normalizePathForCompare(a);
+    const pathB = normalizePathForCompare(b);
+    if (pathA === pathB) return false;
+    return (
+      pathB.startsWith(pathA) && pathB[pathA.length] === '/'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** 從純文字或 HTML 中擷取所有 URL，合併後去重（保留順序）；並排除 path 子集合、相同 protocol+domain+path 只留一筆（優先無 query/hash） */
 function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
   const fromText = linkify.match(normalizeForLinkify(text)) ?? [];
   const fromHtml = linkify.match(normalizeForLinkify(html)) ?? [];
   const seen = new Set<string>();
-  const urls: string[] = [];
+  let urls: string[] = [];
   for (const m of [...fromText, ...fromHtml]) {
     const u = m.url;
     if (!seen.has(u) && isProbablyWebPageUrl(u)) {
@@ -73,7 +104,62 @@ function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
       urls.push(u);
     }
   }
-  return urls;
+
+  // 步驟一：排除子集合（若 u 是某個 v 的 path 子集合則排除 u）
+  urls = urls.filter(
+    (u) => !urls.some((v) => v !== u && isUrlSubsetOf(u, v)),
+  );
+
+  // 步驟二：相同 (protocol, domain, path) 只留一筆，優先保留無 query、無 hash 者
+  const keyToUrls = new Map<string, string[]>();
+  for (const u of urls) {
+    try {
+      const url = new URL(u);
+      const key = getProtocolDomainPathKey(url);
+      const list = keyToUrls.get(key) ?? [];
+      list.push(u);
+      keyToUrls.set(key, list);
+    } catch {
+      // 解析失敗的單獨一組
+      const key = `_raw:${u}`;
+      keyToUrls.set(key, [u]);
+    }
+  }
+  const keyToChosen = new Map<string, string>();
+  for (const [key, list] of keyToUrls) {
+    if (key.startsWith('_raw:')) {
+      keyToChosen.set(key, list[0]);
+      continue;
+    }
+    const canonical = list.find((u) => {
+      try {
+        const url = new URL(u);
+        return url.search === '' && url.hash === '';
+      } catch {
+        return false;
+      }
+    });
+    keyToChosen.set(key, canonical ?? list[0]);
+  }
+  const seenKeys = new Set<string>();
+  const result: string[] = [];
+  for (const u of urls) {
+    try {
+      const url = new URL(u);
+      const key = getProtocolDomainPathKey(url);
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        result.push(keyToChosen.get(key)!);
+      }
+    } catch {
+      const key = `_raw:${u}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        result.push(u);
+      }
+    }
+  }
+  return result;
 }
 
 @Injectable()
