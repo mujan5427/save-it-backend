@@ -1,3 +1,10 @@
+# [1.50.0](https://github.com/mujan5427/save-it-backend/compare/v1.49.1...v1.50.0) (2026-03-07)
+
+
+### Features
+
+* **email:** enhance URL extraction and filtering logic ([6f1e176](https://github.com/mujan5427/save-it-backend/commit/6f1e17609dd24cb48bfa377fd7159679b8e1c63b))
+
 ## [1.49.1](https://github.com/mujan5427/save-it-backend/compare/v1.49.0...v1.49.1) (2026-03-07)
 
 # [1.49.0](https://github.com/mujan5427/save-it-backend/compare/v1.48.0...v1.49.0) (2026-03-04)
