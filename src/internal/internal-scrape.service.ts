@@ -34,7 +34,10 @@ function getDomMetaScript(): () => DomMetaResult {
     const ogImage = getMeta('meta[property="og:image"]');
     const ogSite = getMeta('meta[property="og:site_name"]');
     const canonical =
-      document.querySelector('link[rel="canonical"]')?.getAttribute('href')?.trim() || null;
+      document
+        .querySelector('link[rel="canonical"]')
+        ?.getAttribute('href')
+        ?.trim() || null;
     const titleEl = document.querySelector('title');
     const title = titleEl ? (titleEl.textContent || '').trim() || null : null;
     const ogLocale = getMeta('meta[property="og:locale"]');
@@ -153,8 +156,10 @@ export class InternalScrapeService {
       fs.mkdirSync(dir, { recursive: true });
     }
     const screenshotId =
-      createHash('sha256').update(trimmed + Date.now()).digest('hex').slice(0, 16) +
-      '.png';
+      createHash('sha256')
+        .update(trimmed + Date.now())
+        .digest('hex')
+        .slice(0, 16) + '.png';
     const screenshotPath = path.join(dir, screenshotId);
 
     let browser;
@@ -226,8 +231,7 @@ export class InternalScrapeService {
     finalUrl: string | null,
   ): ScrapeResultData {
     if (!domMeta) return fromHtml;
-    const str = (s: string | null | undefined) =>
-      (s && s.trim()) || null;
+    const str = (s: string | null | undefined) => (s && s.trim()) || null;
     return {
       lang: str(domMeta.lang) ?? fromHtml.lang,
       title: str(domMeta.title) ?? fromHtml.title,
@@ -258,7 +262,8 @@ export class InternalScrapeService {
       description:
         metaMap.get('og:description') ?? metaMap.get('description') ?? null,
       url: canonical ?? finalUrl ?? null,
-      publisher: metaMap.get('og:site_name') ?? null,
+      publisher:
+        metaMap.get('og:site_name') ?? metaMap.get('application-title') ?? null,
       image: this.getImageFromMeta(metaMap),
     };
   }
@@ -331,5 +336,4 @@ export class InternalScrapeService {
     }
     return null;
   }
-
 }
