@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as sgMail from '@sendgrid/mail';
 import { simpleParser } from 'mailparser';
 import { BookmarksService } from '../bookmarks/bookmarks.service';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
@@ -6,6 +8,7 @@ import { BLOCKED_URL_EXTENSIONS } from './url-filters';
 import { BLOCKED_URL_DOMAINS } from './domain-blacklist';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const linkifyIt = require('linkify-it');
+import { SendTemplateEmailDto } from './dto/send-template-email.dto';
 
 export interface WebhookUploadedFile {
   fieldname: string;
@@ -83,9 +86,7 @@ function isUrlSubsetOf(urlA: string, urlB: string): boolean {
     const pathA = normalizePathForCompare(a);
     const pathB = normalizePathForCompare(b);
     if (pathA === pathB) return false;
-    return (
-      pathB.startsWith(pathA) && pathB[pathA.length] === '/'
-    );
+    return pathB.startsWith(pathA) && pathB[pathA.length] === '/';
   } catch {
     return false;
   }
@@ -106,9 +107,7 @@ function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
   }
 
   // 步驟一：排除子集合（若 u 是某個 v 的 path 子集合則排除 u）
-  urls = urls.filter(
-    (u) => !urls.some((v) => v !== u && isUrlSubsetOf(u, v)),
-  );
+  urls = urls.filter((u) => !urls.some((v) => v !== u && isUrlSubsetOf(u, v)));
 
   // 步驟二：相同 (protocol, domain, path) 只留一筆，優先保留無 query、無 hash 者
   const keyToUrls = new Map<string, string[]>();
@@ -164,10 +163,19 @@ function extractUrlsFromTextAndHtml(text: string, html: string): string[] {
 
 @Injectable()
 export class EmailService {
+  private readonly logger = new Logger(EmailService.name);
+
   constructor(
     private readonly bookmarksService: BookmarksService,
     private readonly cloudflareQueueService: CloudflareQueueService,
-  ) {}
+    private readonly configService: ConfigService,
+  ) {
+    const apiKey = this.configService.get<string>('SENDGRID_API_KEY');
+    if (!apiKey) {
+      throw new Error('SENDGRID_API_KEY is not set in environment variables');
+    }
+    sgMail.setApiKey(apiKey);
+  }
 
   async logWebhookData(
     data: any,
@@ -283,6 +291,56 @@ export class EmailService {
         originalname: f.originalname,
         mimetype: f.mimetype,
         size: f.size,
+      });
+    }
+  }
+
+  async sendTemplateEmail(
+    dto: SendTemplateEmailDto,
+  ): Promise<{ success: boolean; messageId?: string }> {
+    try {
+      const fromEmail = dto.fromEmail || 'noreply@vvee.it';
+
+      const msg: sgMail.MailDataRequired = {
+        to: dto.toEmail,
+        from: {
+          email: fromEmail,
+          name: dto.fromName,
+        },
+        templateId: dto.templateId,
+        // dynamicTemplateData 完全以請求中的內容為準（例如 { "name": "Ruka" }）
+        dynamicTemplateData: dto.dynamicTemplateData,
+      };
+
+      const [response] = await sgMail.send(msg);
+      const messageId = response.headers['x-message-id'] as string | undefined;
+
+      this.logger.log(
+        `Template email sent to ${dto.toEmail}. Message ID: ${messageId}`,
+      );
+
+      return {
+        success: true,
+        messageId,
+      };
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to send template email: ${error.message}`,
+        error.stack,
+      );
+
+      if (error.response) {
+        const { body, statusCode } = error.response;
+        throw new BadRequestException({
+          message: 'Failed to send email',
+          error: body?.errors || error.message,
+          statusCode,
+        });
+      }
+
+      throw new BadRequestException({
+        message: 'Failed to send email',
+        error: error.message,
       });
     }
   }
