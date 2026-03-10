@@ -1,3 +1,10 @@
+# [1.51.0](https://github.com/mujan5427/save-it-backend/compare/v1.50.1...v1.51.0) (2026-03-10)
+
+
+### Features
+
+* **email:** integrate SendGrid for email templating and enhance email service ([99cc8fd](https://github.com/mujan5427/save-it-backend/commit/99cc8fd7942943dc67296f57276f70bad775d5d0))
+
 ## [1.50.1](https://github.com/mujan5427/save-it-backend/compare/v1.50.0...v1.50.1) (2026-03-07)
 
 # [1.50.0](https://github.com/mujan5427/save-it-backend/compare/v1.49.1...v1.50.0) (2026-03-07)
