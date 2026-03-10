@@ -1,3 +1,10 @@
+# [1.52.0](https://github.com/mujan5427/save-it-backend/compare/v1.51.0...v1.52.0) (2026-03-10)
+
+
+### Features
+
+* **bookmarks:** add email existence check for user bookmarks ([39f5514](https://github.com/mujan5427/save-it-backend/commit/39f55141845a918cb587617a99576f63ce6dfa8a))
+
 # [1.51.0](https://github.com/mujan5427/save-it-backend/compare/v1.50.1...v1.51.0) (2026-03-10)
 
 
