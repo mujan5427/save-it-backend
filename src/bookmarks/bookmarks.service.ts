@@ -324,6 +324,17 @@ export class BookmarksService {
     };
   }
 
+  /** 計算指定 email 在 user_bookmarks.creator_email 中的未軟刪除筆數（internal 使用）。 */
+  async countByCreatorEmail(creator_email: string): Promise<number> {
+    const count = await this.prisma.userBookmark.count({
+      where: {
+        creator_email,
+        deletedAt: null,
+      },
+    });
+    return count;
+  }
+
   /**
    * 認領一筆 Url 的 OG 處理權（僅當 og_status 為 pending 時設為 processing）。
    * 用於 Worker 水平擴展時避免多個 worker 同時處理同一筆。
