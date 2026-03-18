@@ -1,3 +1,10 @@
+## [1.52.4](https://github.com/mujan5427/save-it-backend/compare/v1.52.3...v1.52.4) (2026-03-18)
+
+
+### Bug Fixes
+
+* **prisma:** add check for $use middleware availability in PrismaService ([32dfec5](https://github.com/mujan5427/save-it-backend/commit/32dfec548e456ae98d96e1c958c287aaa8f9fd17))
+
 ## [1.52.3](https://github.com/mujan5427/save-it-backend/compare/v1.52.2...v1.52.3) (2026-03-18)
 
 ## [1.52.2](https://github.com/mujan5427/save-it-backend/compare/v1.52.1...v1.52.2) (2026-03-11)
