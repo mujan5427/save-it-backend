@@ -25,6 +25,8 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(PrismaService.name);
+  /** 簡單的 N+1 偵測用計數器（依 model + action 聚合，儲存最近的查詢時間戳） */
+  private readonly nPlusOneTracker = new Map<string, number[]>();
 
   constructor() {
     super({
@@ -45,6 +47,25 @@ export class PrismaService
         if (duration > 1000) {
           this.logger.warn(
             `Slow query detected: model=${params.model} action=${params.action} duration=${duration}ms`,
+          );
+        }
+
+        // 簡單 N+1 偵測：短時間內對同一 model + action 重複大量查詢
+        const model = params.model ?? 'unknown';
+        const action = params.action ?? 'unknown';
+        const key = `${model}:${action}`;
+        const now = Date.now();
+        const windowMs = 2000; // 2 秒時間窗
+        const threshold = 20; // 超過 20 次視為可疑
+
+        const arr = this.nPlusOneTracker.get(key) ?? [];
+        const recent = arr.filter((ts) => now - ts <= windowMs);
+        recent.push(now);
+        this.nPlusOneTracker.set(key, recent);
+
+        if (recent.length === threshold) {
+          this.logger.warn(
+            `Potential N+1 query pattern detected: model=${model} action=${action} count=${recent.length} window=${windowMs}ms`,
           );
         }
 
