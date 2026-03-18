@@ -36,7 +36,16 @@ export class PrismaService
       log: ['info', 'warn', 'error'],
     });
 
-    (this as any).$use(async (params, next) => {
+    const self: any = this;
+
+    if (typeof self.$use !== 'function') {
+      this.logger.warn(
+        'Prisma middleware `$use` is not available in this Prisma version; query monitoring is disabled.',
+      );
+      return;
+    }
+
+    self.$use(async (params, next) => {
       const start = Date.now();
 
       try {
