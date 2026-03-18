@@ -1,4 +1,9 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 /**
@@ -15,20 +20,58 @@ function getDatasourceUrl(): string {
 }
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
+  private readonly logger = new Logger(PrismaService.name);
+
   constructor() {
     super({
       datasources: {
         db: { url: getDatasourceUrl() },
       },
+      log: ['info', 'warn', 'error'],
+    });
+
+    (this as any).$use(async (params, next) => {
+      const start = Date.now();
+
+      try {
+        const result = await next(params);
+        const duration = Date.now() - start;
+
+        // 慢查詢監控：超過 1 秒才記錄
+        if (duration > 1000) {
+          this.logger.warn(
+            `Slow query detected: model=${params.model} action=${params.action} duration=${duration}ms`,
+          );
+        }
+
+        return result;
+      } catch (error: any) {
+        const duration = Date.now() - start;
+        const code = error?.code;
+
+        this.logger.error(
+          `Prisma error: model=${params.model} action=${params.action} duration=${duration}ms code=${code} message=${error?.message}`,
+          error?.stack,
+        );
+
+        throw error;
+      }
     });
   }
 
   async onModuleInit() {
+    this.logger.log('Connecting to Prisma...');
     await this.$connect();
+    this.logger.log('Prisma connected');
   }
 
   async onModuleDestroy() {
+    this.logger.log('Disconnecting Prisma...');
     await this.$disconnect();
+    this.logger.log('Prisma disconnected');
   }
 }
