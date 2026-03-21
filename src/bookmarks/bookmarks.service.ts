@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { OgStatus } from '@prisma/client';
 import { RawDbService } from '../pg-driver/raw-db.service';
@@ -63,6 +64,9 @@ type PgErrorDetails = {
   constraint?: string;
 };
 
+const UUID_V4_AND_VARIANTS_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function getPgErrorDetails(error: unknown): PgErrorDetails {
   if (typeof error !== 'object' || error == null) {
     return {};
@@ -87,6 +91,21 @@ export class BookmarksService {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  private ensureUuid(id: string, fieldName: string): void {
+    if (!UUID_V4_AND_VARIANTS_REGEX.test(id)) {
+      throw new BadRequestException(`${fieldName} must be a valid UUID`);
+    }
+  }
+
+  private ensureUuidArray(ids: string[], fieldName: string): void {
+    if (ids.length === 0) {
+      throw new BadRequestException(`${fieldName} must not be empty`);
+    }
+    for (const id of ids) {
+      this.ensureUuid(id, fieldName);
     }
   }
 
@@ -115,6 +134,8 @@ export class BookmarksService {
 
   /** 更新分類名稱；分類不存在則 404。 */
   async updateCategory(id: string, name: string) {
+    this.ensureUuid(id, 'id');
+
     const result = await this.rawDb.query<CategoryRow>(
       `
       UPDATE categories
@@ -134,6 +155,8 @@ export class BookmarksService {
   async deleteCategories(
     ids: string[],
   ): Promise<{ message: string; deletedCount: number }> {
+    this.ensureUuidArray(ids, 'ids');
+
     const found = await this.rawDb.query<{ id: string }>(
       `
       SELECT id
@@ -164,6 +187,8 @@ export class BookmarksService {
     creator_email: string,
     category_id: string | null | undefined,
   ): Promise<{ message: string; category_id: string | null }> {
+    this.ensureUuid(bookmarkId, 'bookmarkId');
+
     const bookmark = await this.rawDb.query<{ id: string }>(
       `
       SELECT id
@@ -181,6 +206,8 @@ export class BookmarksService {
     const categoryIdToSet =
       category_id == null || category_id === '' ? null : category_id;
     if (categoryIdToSet != null) {
+      this.ensureUuid(categoryIdToSet, 'category_id');
+
       const category = await this.rawDb.query<{ id: string }>(
         `
         SELECT id
@@ -224,6 +251,8 @@ export class BookmarksService {
     creator_email: string,
     category_id: string,
   ): Promise<BookmarkListItem[]> {
+    this.ensureUuid(category_id, 'category_id');
+
     const category = await this.rawDb.query<{ id: string }>(
       `
       SELECT id
@@ -514,6 +543,8 @@ export class BookmarksService {
     creator_email: string,
     ids: string[],
   ): Promise<{ message: string; deletedCount: number }> {
+    this.ensureUuidArray(ids, 'ids');
+
     const result = await this.rawDb.query(
       `
       UPDATE user_bookmarks
@@ -550,11 +581,13 @@ export class BookmarksService {
    * 若認領過程發生錯誤（如 DB 異常），會盡力將該筆設為 error，避免永久停留在 pending。
    */
   async claimUrlForOg(urlId: string): Promise<{ claimed: boolean }> {
+    this.ensureUuid(urlId, 'urlId');
+
     try {
       const result = await this.rawDb.query(
         `
         UPDATE urls
-        SET og_status = $1
+        SET og_status = $1, "updatedAt" = NOW()
         WHERE id = $2
           AND og_status = $3
         `,
@@ -566,9 +599,9 @@ export class BookmarksService {
         .query(
           `
           UPDATE urls
-          SET og_status = $1
+          SET og_status = $1, "updatedAt" = NOW()
           WHERE id = $2
-            AND og_status = ANY($3::text[])
+            AND og_status = ANY($3::"OgStatus"[])
           `,
           [OgStatus.error, urlId, [OgStatus.pending, OgStatus.processing]],
         )
@@ -595,6 +628,8 @@ export class BookmarksService {
       og_status: 'done' | 'error';
     },
   ) {
+    this.ensureUuid(urlId, 'urlId');
+
     const setClauses: string[] = ['og_status = $1'];
     const params: unknown[] = [data.og_status];
 
@@ -633,7 +668,7 @@ export class BookmarksService {
       UPDATE urls
       SET ${setClauses.join(', ')}, "updatedAt" = NOW()
       WHERE id = $${urlIdParam}
-        AND og_status = ANY($${allowedStatusParam}::text[])
+        AND og_status = ANY($${allowedStatusParam}::"OgStatus"[])
       RETURNING
         id,
         original_url,
