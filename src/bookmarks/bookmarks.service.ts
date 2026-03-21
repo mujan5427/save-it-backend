@@ -138,7 +138,7 @@ export class BookmarksService {
       `
       SELECT id
       FROM categories
-      WHERE id = ANY($1::text[])
+      WHERE id = ANY($1::uuid[])
       `,
       [ids],
     );
@@ -148,7 +148,7 @@ export class BookmarksService {
     const result = await this.rawDb.query(
       `
       DELETE FROM categories
-      WHERE id = ANY($1::text[])
+      WHERE id = ANY($1::uuid[])
       `,
       [ids],
     );
@@ -520,7 +520,7 @@ export class BookmarksService {
       SET "deletedAt" = NOW()
       WHERE creator_email = $1
         AND "deletedAt" IS NULL
-        AND id = ANY($2::text[])
+        AND id = ANY($2::uuid[])
       `,
       [creator_email, ids],
     );

@@ -16,7 +16,7 @@ datasource db {
 }
 
 model Category {
-  id             String         @id @default(uuid())
+  id             String         @id @default(uuid()) @db.Uuid
   name           String
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   user_bookmarks UserBookmark[]
@@ -32,7 +32,7 @@ enum OgStatus {
 }
 
 model Url {
-  id              String    @id @default(uuid())
+  id              String    @id @default(uuid()) @db.Uuid
   original_url    String    @unique
   canonical_url   String?
   title           String?
@@ -49,10 +49,10 @@ model Url {
 }
 
 model UserBookmark {
-  id                    String    @id @default(uuid())
+  id                    String    @id @default(uuid()) @db.Uuid
   creator_email         String
-  url_id                String
-  category_id           String?   @map("category_id")
+  url_id                String    @db.Uuid
+  category_id           String?   @db.Uuid @map("category_id")
   deletedAt             DateTime? @db.Timestamptz(3)
   custom_title          String?
   custom_cover_photo_url String?
