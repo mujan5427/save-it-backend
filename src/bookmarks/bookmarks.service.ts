@@ -4,8 +4,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { OgStatus } from '@prisma/client';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { RawDbService } from '../pg-driver/raw-db.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
 /** 書籤列表項形狀（id 為 user_bookmark.id，url 相關欄位來自 urls 表，自訂欄位來自 user_bookmarks） */
@@ -30,9 +29,57 @@ export type CreateBookmarkResult =
   | { success: true; id: string; urlId?: string; shouldEnqueue?: boolean }
   | { success: false; message: string };
 
+type CategoryRow = {
+  id: string;
+  name: string;
+  createdAt: Date;
+};
+
+type UrlIdentityRow = {
+  id: string;
+};
+
+type BookmarkIdentityRow = {
+  id: string;
+  deletedAt: Date | null;
+};
+
+type UrlRow = {
+  id: string;
+  original_url: string;
+  canonical_url: string | null;
+  title: string | null;
+  description: string | null;
+  cover_photo_url: string | null;
+  thumbnail_url: string | null;
+  publisher: string | null;
+  og_status: OgStatus;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+type PgErrorDetails = {
+  code?: string;
+  constraint?: string;
+};
+
+function getPgErrorDetails(error: unknown): PgErrorDetails {
+  if (typeof error !== 'object' || error == null) {
+    return {};
+  }
+  const candidate = error as Record<string, unknown>;
+  return {
+    code: typeof candidate.code === 'string' ? candidate.code : undefined,
+    constraint:
+      typeof candidate.constraint === 'string'
+        ? candidate.constraint
+        : undefined,
+  };
+}
+
 @Injectable()
 export class BookmarksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly rawDb: RawDbService) {}
 
   private isValidUrl(url: string): boolean {
     try {
@@ -44,48 +91,70 @@ export class BookmarksService {
   }
 
   async createCategory(name: string) {
-    return this.prisma.category.create({
-      data: { name },
-    });
+    const result = await this.rawDb.query<CategoryRow>(
+      `
+      INSERT INTO categories (name)
+      VALUES ($1)
+      RETURNING id, name, "createdAt"
+      `,
+      [name],
+    );
+    return result.rows[0];
   }
 
   async getCategories() {
-    return this.prisma.category.findMany({
-      orderBy: { name: 'asc' },
-    });
+    const result = await this.rawDb.query<CategoryRow>(
+      `
+      SELECT id, name, "createdAt"
+      FROM categories
+      ORDER BY name ASC
+      `,
+    );
+    return result.rows;
   }
 
   /** 更新分類名稱；分類不存在則 404。 */
   async updateCategory(id: string, name: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { id },
-    });
-    if (!category) {
+    const result = await this.rawDb.query<CategoryRow>(
+      `
+      UPDATE categories
+      SET name = $1
+      WHERE id = $2
+      RETURNING id, name, "createdAt"
+      `,
+      [name, id],
+    );
+    if (result.rowCount === 0) {
       throw new NotFoundException('Category not found');
     }
-    return this.prisma.category.update({
-      where: { id },
-      data: { name },
-    });
+    return result.rows[0];
   }
 
   /** 批次刪除分類；任一分類不存在則 404。刪除後該分類下書籤的 category_id 由 DB ON DELETE SET NULL 自動清空。 */
   async deleteCategories(
     ids: string[],
   ): Promise<{ message: string; deletedCount: number }> {
-    const found = await this.prisma.category.findMany({
-      where: { id: { in: ids } },
-      select: { id: true },
-    });
-    if (found.length !== ids.length) {
+    const found = await this.rawDb.query<{ id: string }>(
+      `
+      SELECT id
+      FROM categories
+      WHERE id = ANY($1::text[])
+      `,
+      [ids],
+    );
+    if (found.rows.length !== ids.length) {
       throw new NotFoundException('Category not found');
     }
-    const result = await this.prisma.category.deleteMany({
-      where: { id: { in: ids } },
-    });
+    const result = await this.rawDb.query(
+      `
+      DELETE FROM categories
+      WHERE id = ANY($1::text[])
+      `,
+      [ids],
+    );
     return {
       message: 'Categories deleted',
-      deletedCount: result.count,
+      deletedCount: result.rowCount ?? 0,
     };
   }
 
@@ -95,29 +164,53 @@ export class BookmarksService {
     creator_email: string,
     category_id: string | null | undefined,
   ): Promise<{ message: string; category_id: string | null }> {
-    const bookmark = await this.prisma.userBookmark.findFirst({
-      where: { id: bookmarkId, creator_email, deletedAt: null },
-    });
-    if (!bookmark) {
+    const bookmark = await this.rawDb.query<{ id: string }>(
+      `
+      SELECT id
+      FROM user_bookmarks
+      WHERE id = $1
+        AND creator_email = $2
+        AND "deletedAt" IS NULL
+      LIMIT 1
+      `,
+      [bookmarkId, creator_email],
+    );
+    if (bookmark.rowCount === 0) {
       throw new NotFoundException('Bookmark not found');
     }
     const categoryIdToSet =
       category_id == null || category_id === '' ? null : category_id;
     if (categoryIdToSet != null) {
-      const category = await this.prisma.category.findUnique({
-        where: { id: categoryIdToSet },
-      });
-      if (!category) {
+      const category = await this.rawDb.query<{ id: string }>(
+        `
+        SELECT id
+        FROM categories
+        WHERE id = $1
+        LIMIT 1
+        `,
+        [categoryIdToSet],
+      );
+      if (category.rowCount === 0) {
         throw new NotFoundException('Category not found');
       }
     }
-    const updated = await this.prisma.userBookmark.update({
-      where: { id: bookmarkId },
-      data: { category_id: categoryIdToSet },
-    });
+    const updated = await this.rawDb.query<{ category_id: string | null }>(
+      `
+      UPDATE user_bookmarks
+      SET category_id = $1
+      WHERE id = $2
+        AND creator_email = $3
+        AND "deletedAt" IS NULL
+      RETURNING category_id
+      `,
+      [categoryIdToSet, bookmarkId, creator_email],
+    );
+    if (updated.rowCount === 0) {
+      throw new NotFoundException('Bookmark not found');
+    }
     return {
       message: 'Bookmark category updated',
-      category_id: updated.category_id,
+      category_id: updated.rows[0].category_id,
     };
   }
 
@@ -131,10 +224,16 @@ export class BookmarksService {
     creator_email: string,
     category_id: string,
   ): Promise<BookmarkListItem[]> {
-    const category = await this.prisma.category.findUnique({
-      where: { id: category_id },
-    });
-    if (!category) {
+    const category = await this.rawDb.query<{ id: string }>(
+      `
+      SELECT id
+      FROM categories
+      WHERE id = $1
+      LIMIT 1
+      `,
+      [category_id],
+    );
+    if (category.rowCount === 0) {
       throw new NotFoundException('Category not found');
     }
     return this.findBookmarksWhere(creator_email, { category_id });
@@ -144,32 +243,68 @@ export class BookmarksService {
     creator_email: string,
     categoryFilter: { category_id: string | null },
   ): Promise<BookmarkListItem[]> {
-    const rows = await this.prisma.userBookmark.findMany({
-      where: { creator_email, deletedAt: null, ...categoryFilter },
-      include: { url: true, category: true },
-      orderBy: { createdAt: 'desc' },
-    });
-    return rows
-      .filter(
-        (ub): ub is typeof ub & { url: NonNullable<typeof ub.url> } =>
-          ub.url != null,
-      )
-      .map((ub) => ({
-        id: ub.id,
-        creator_email: ub.creator_email,
-        url: ub.url.original_url ?? ub.url.canonical_url,
-        title: ub.url.title,
-        description: ub.url.description,
-        cover_photo_url: ub.url.cover_photo_url,
-        thumbnail_url: ub.url.thumbnail_url,
-        publisher: ub.url.publisher,
-        og_status: ub.url.og_status,
-        custom_title: ub.custom_title,
-        custom_cover_photo_url: ub.custom_cover_photo_url,
-        category_id: ub.category?.id ?? null,
-        category_name: ub.category?.name ?? null,
-        createdAt: ub.createdAt,
-      }));
+    const queryText =
+      categoryFilter.category_id === null
+        ? `
+          SELECT
+            ub.id,
+            ub.creator_email,
+            COALESCE(u.original_url, u.canonical_url) AS url,
+            u.title,
+            u.description,
+            u.cover_photo_url,
+            u.thumbnail_url,
+            u.publisher,
+            u.og_status,
+            ub.custom_title,
+            ub.custom_cover_photo_url,
+            c.id AS category_id,
+            c.name AS category_name,
+            ub."createdAt" AS "createdAt"
+          FROM user_bookmarks ub
+          JOIN urls u
+            ON u.id = ub.url_id
+          LEFT JOIN categories c
+            ON c.id = ub.category_id
+          WHERE ub.creator_email = $1
+            AND ub."deletedAt" IS NULL
+            AND ub.category_id IS NULL
+          ORDER BY ub."createdAt" DESC
+        `
+        : `
+          SELECT
+            ub.id,
+            ub.creator_email,
+            COALESCE(u.original_url, u.canonical_url) AS url,
+            u.title,
+            u.description,
+            u.cover_photo_url,
+            u.thumbnail_url,
+            u.publisher,
+            u.og_status,
+            ub.custom_title,
+            ub.custom_cover_photo_url,
+            c.id AS category_id,
+            c.name AS category_name,
+            ub."createdAt" AS "createdAt"
+          FROM user_bookmarks ub
+          JOIN urls u
+            ON u.id = ub.url_id
+          LEFT JOIN categories c
+            ON c.id = ub.category_id
+          WHERE ub.creator_email = $1
+            AND ub."deletedAt" IS NULL
+            AND ub.category_id = $2
+          ORDER BY ub."createdAt" DESC
+        `;
+
+    const params =
+      categoryFilter.category_id === null
+        ? [creator_email]
+        : [creator_email, categoryFilter.category_id];
+
+    const rows = await this.rawDb.query<BookmarkListItem>(queryText, params);
+    return rows.rows;
   }
 
   async createBookmark(
@@ -181,79 +316,102 @@ export class BookmarksService {
 
     const input = createBookmarkDto.url.trim();
 
-    // Insert-or-get Url（unique on original_url）：先 create，若已存在則取得既有列，避免並發時重複建立 + 重複 enqueue
-    let url: { id: string };
-    let shouldEnqueue = false;
-    try {
-      url = await this.prisma.url.create({
-        data: {
-          original_url: input,
-          og_status: OgStatus.pending,
-        },
-      });
-      shouldEnqueue = true;
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        const target = (err.meta as { target?: string[] })?.target;
-        if (target?.includes('original_url')) {
-          url = await this.prisma.url.findFirstOrThrow({
-            where: {
-              OR: [{ original_url: input }, { canonical_url: input }],
-            },
-          });
-          shouldEnqueue = false;
-        } else {
-          throw err;
+    return this.rawDb.tx(async (client) => {
+      let url: UrlIdentityRow | undefined;
+      let shouldEnqueue = false;
+
+      try {
+        const createdUrl = await client.query<UrlIdentityRow>(
+          `
+          INSERT INTO urls (original_url, og_status)
+          VALUES ($1, $2)
+          RETURNING id
+          `,
+          [input, OgStatus.pending],
+        );
+        url = createdUrl.rows[0];
+        shouldEnqueue = true;
+      } catch (error: unknown) {
+        const details = getPgErrorDetails(error);
+        const isUniqueViolation =
+          details.code === '23505' &&
+          details.constraint === 'urls_original_url_key';
+        if (!isUniqueViolation) {
+          throw error;
         }
-      } else {
-        throw err;
-      }
-    }
 
-    // 若同一使用者曾儲存過此 URL 且已軟刪除，則還原該列；否則建立新列
-    const existing = await this.prisma.userBookmark.findFirst({
-      where: {
-        creator_email: createBookmarkDto.creator_email,
-        url_id: url.id,
-      },
-    });
-    if (existing) {
-      if (existing.deletedAt != null) {
-        await this.prisma.userBookmark.update({
-          where: { id: existing.id },
-          data: { deletedAt: null },
-        });
+        const existingUrl = await client.query<UrlIdentityRow>(
+          `
+          SELECT id
+          FROM urls
+          WHERE original_url = $1 OR canonical_url = $1
+          LIMIT 1
+          `,
+          [input],
+        );
+        url = existingUrl.rows[0];
+        shouldEnqueue = false;
+      }
+
+      if (!url) {
+        throw new NotFoundException('Url not found');
+      }
+
+      const existingBookmark = await client.query<BookmarkIdentityRow>(
+        `
+        SELECT id, "deletedAt"
+        FROM user_bookmarks
+        WHERE creator_email = $1
+          AND url_id = $2
+        LIMIT 1
+        `,
+        [createBookmarkDto.creator_email, url.id],
+      );
+
+      if (existingBookmark.rowCount && existingBookmark.rows[0]) {
+        const existing = existingBookmark.rows[0];
+        if (existing.deletedAt != null) {
+          await client.query(
+            `
+            UPDATE user_bookmarks
+            SET "deletedAt" = NULL
+            WHERE id = $1
+            `,
+            [existing.id],
+          );
+          return {
+            success: true as const,
+            id: existing.id,
+            urlId: url.id,
+            shouldEnqueue: false,
+          };
+        }
+        throw new ConflictException('Already saved');
+      }
+
+      try {
+        const userBookmark = await client.query<{ id: string }>(
+          `
+          INSERT INTO user_bookmarks (creator_email, url_id)
+          VALUES ($1, $2)
+          RETURNING id
+          `,
+          [createBookmarkDto.creator_email, url.id],
+        );
         return {
-          success: true,
-          id: existing.id,
+          success: true as const,
+          id: userBookmark.rows[0].id,
           urlId: url.id,
-          shouldEnqueue: false,
+          shouldEnqueue,
         };
+      } catch (error: unknown) {
+        const details = getPgErrorDetails(error);
+        if (details.code === '23505') {
+          throw new ConflictException('Already saved');
+        }
+        throw error;
       }
-      throw new ConflictException('Already saved');
-    }
-
-    const userBookmark = await this.prisma.userBookmark.create({
-      data: {
-        creator_email: createBookmarkDto.creator_email,
-        url_id: url.id,
-      },
     });
-    console.log(
-      '[BookmarksService] created user_bookmark id:',
-      userBookmark.id,
-      'url_id:',
-      url.id,
-    );
-    return {
-      success: true,
-      id: userBookmark.id,
-      urlId: url.id,
-      shouldEnqueue,
-    };
   }
 
   /** 更新書籤自訂標題與圖片：僅允許更新屬於該 creator_email 且未軟刪除的書籤；空字串正規化為 null。 */
@@ -269,12 +427,24 @@ export class BookmarksService {
     custom_title: string | null;
     custom_cover_photo_url: string | null;
   }> {
-    const row = await this.prisma.userBookmark.findFirst({
-      where: { id, creator_email, deletedAt: null },
-    });
-    if (!row) {
+    const row = await this.rawDb.query<{
+      custom_title: string | null;
+      custom_cover_photo_url: string | null;
+    }>(
+      `
+      SELECT custom_title, custom_cover_photo_url
+      FROM user_bookmarks
+      WHERE id = $1
+        AND creator_email = $2
+        AND "deletedAt" IS NULL
+      LIMIT 1
+      `,
+      [id, creator_email],
+    );
+    if (row.rowCount === 0) {
       throw new NotFoundException('Bookmark not found');
     }
+
     const updateData: {
       custom_title?: string | null;
       custom_cover_photo_url?: string | null;
@@ -290,18 +460,52 @@ export class BookmarksService {
     if (Object.keys(updateData).length === 0) {
       return {
         message: 'Bookmark custom data updated',
-        custom_title: row.custom_title,
-        custom_cover_photo_url: row.custom_cover_photo_url,
+        custom_title: row.rows[0].custom_title,
+        custom_cover_photo_url: row.rows[0].custom_cover_photo_url,
       };
     }
-    const updated = await this.prisma.userBookmark.update({
-      where: { id },
-      data: updateData,
-    });
+
+    const setClauses: string[] = [];
+    const params: unknown[] = [];
+
+    if (Object.prototype.hasOwnProperty.call(updateData, 'custom_title')) {
+      params.push(updateData.custom_title ?? null);
+      setClauses.push(`custom_title = $${params.length}`);
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(updateData, 'custom_cover_photo_url')
+    ) {
+      params.push(updateData.custom_cover_photo_url ?? null);
+      setClauses.push(`custom_cover_photo_url = $${params.length}`);
+    }
+
+    params.push(id);
+    const idParam = params.length;
+    params.push(creator_email);
+    const emailParam = params.length;
+
+    const updated = await this.rawDb.query<{
+      custom_title: string | null;
+      custom_cover_photo_url: string | null;
+    }>(
+      `
+      UPDATE user_bookmarks
+      SET ${setClauses.join(', ')}
+      WHERE id = $${idParam}
+        AND creator_email = $${emailParam}
+        AND "deletedAt" IS NULL
+      RETURNING custom_title, custom_cover_photo_url
+      `,
+      params,
+    );
+    if (updated.rowCount === 0) {
+      throw new NotFoundException('Bookmark not found');
+    }
+
     return {
       message: 'Bookmark custom data updated',
-      custom_title: updated.custom_title,
-      custom_cover_photo_url: updated.custom_cover_photo_url,
+      custom_title: updated.rows[0].custom_title,
+      custom_cover_photo_url: updated.rows[0].custom_cover_photo_url,
     };
   }
 
@@ -310,29 +514,34 @@ export class BookmarksService {
     creator_email: string,
     ids: string[],
   ): Promise<{ message: string; deletedCount: number }> {
-    const result = await this.prisma.userBookmark.updateMany({
-      where: {
-        id: { in: ids },
-        creator_email,
-        deletedAt: null,
-      },
-      data: { deletedAt: new Date() },
-    });
+    const result = await this.rawDb.query(
+      `
+      UPDATE user_bookmarks
+      SET "deletedAt" = NOW()
+      WHERE creator_email = $1
+        AND "deletedAt" IS NULL
+        AND id = ANY($2::text[])
+      `,
+      [creator_email, ids],
+    );
     return {
       message: 'Bookmarks removed successfully',
-      deletedCount: result.count,
+      deletedCount: result.rowCount ?? 0,
     };
   }
 
   /** 計算指定 email 在 user_bookmarks.creator_email 中的未軟刪除筆數（internal 使用）。 */
   async countByCreatorEmail(creator_email: string): Promise<number> {
-    const count = await this.prisma.userBookmark.count({
-      where: {
-        creator_email,
-        deletedAt: null,
-      },
-    });
-    return count;
+    const result = await this.rawDb.query<{ count: string }>(
+      `
+      SELECT COUNT(*)::text AS count
+      FROM user_bookmarks
+      WHERE creator_email = $1
+        AND "deletedAt" IS NULL
+      `,
+      [creator_email],
+    );
+    return Number(result.rows[0].count);
   }
 
   /**
@@ -342,23 +551,27 @@ export class BookmarksService {
    */
   async claimUrlForOg(urlId: string): Promise<{ claimed: boolean }> {
     try {
-      const result = await this.prisma.url.updateMany({
-        where: {
-          id: urlId,
-          og_status: OgStatus.pending,
-        },
-        data: { og_status: OgStatus.processing },
-      });
-      return { claimed: result.count > 0 };
+      const result = await this.rawDb.query(
+        `
+        UPDATE urls
+        SET og_status = $1
+        WHERE id = $2
+          AND og_status = $3
+        `,
+        [OgStatus.processing, urlId, OgStatus.pending],
+      );
+      return { claimed: (result.rowCount ?? 0) > 0 };
     } catch (err) {
-      await this.prisma.url
-        .updateMany({
-          where: {
-            id: urlId,
-            og_status: { in: [OgStatus.pending, OgStatus.processing] },
-          },
-          data: { og_status: OgStatus.error },
-        })
+      await this.rawDb
+        .query(
+          `
+          UPDATE urls
+          SET og_status = $1
+          WHERE id = $2
+            AND og_status = ANY($3::text[])
+          `,
+          [OgStatus.error, urlId, [OgStatus.pending, OgStatus.processing]],
+        )
         .catch(() => {
           /* 盡力設為 error，失敗則忽略，避免覆蓋原始錯誤 */
         });
@@ -382,45 +595,67 @@ export class BookmarksService {
       og_status: 'done' | 'error';
     },
   ) {
-    const existing = await this.prisma.url.findFirst({
-      where: {
-        id: urlId,
-        og_status: { in: [OgStatus.pending, OgStatus.processing] },
-      },
-    });
-    if (!existing) {
+    const setClauses: string[] = ['og_status = $1'];
+    const params: unknown[] = [data.og_status];
+
+    if (data.canonical_url !== undefined) {
+      params.push(data.canonical_url);
+      setClauses.push(`canonical_url = $${params.length}`);
+    }
+    if (data.title !== undefined) {
+      params.push(data.title);
+      setClauses.push(`title = $${params.length}`);
+    }
+    if (data.description !== undefined) {
+      params.push(data.description);
+      setClauses.push(`description = $${params.length}`);
+    }
+    if (data.cover_photo_url !== undefined) {
+      params.push(data.cover_photo_url);
+      setClauses.push(`cover_photo_url = $${params.length}`);
+    }
+    if (data.thumbnail_url !== undefined) {
+      params.push(data.thumbnail_url);
+      setClauses.push(`thumbnail_url = $${params.length}`);
+    }
+    if (data.publisher !== undefined) {
+      params.push(data.publisher);
+      setClauses.push(`publisher = $${params.length}`);
+    }
+
+    params.push(urlId);
+    const urlIdParam = params.length;
+    params.push([OgStatus.pending, OgStatus.processing]);
+    const allowedStatusParam = params.length;
+
+    const updated = await this.rawDb.query<UrlRow>(
+      `
+      UPDATE urls
+      SET ${setClauses.join(', ')}, "updatedAt" = NOW()
+      WHERE id = $${urlIdParam}
+        AND og_status = ANY($${allowedStatusParam}::text[])
+      RETURNING
+        id,
+        original_url,
+        canonical_url,
+        title,
+        description,
+        cover_photo_url,
+        thumbnail_url,
+        publisher,
+        og_status,
+        "createdAt",
+        "updatedAt"
+      `,
+      params,
+    );
+
+    if (updated.rowCount === 0) {
       throw new ConflictException(
         'Url not found or already processed (done/error)',
       );
     }
 
-    const updateData: Prisma.UrlUpdateInput = {
-      og_status: data.og_status as OgStatus,
-    };
-    if (data.canonical_url !== undefined)
-      updateData.canonical_url = data.canonical_url;
-    if (data.title !== undefined) updateData.title = data.title;
-    if (data.description !== undefined)
-      updateData.description = data.description;
-    if (data.cover_photo_url !== undefined)
-      updateData.cover_photo_url = data.cover_photo_url;
-    if (data.thumbnail_url !== undefined)
-      updateData.thumbnail_url = data.thumbnail_url;
-    if (data.publisher !== undefined) updateData.publisher = data.publisher;
-
-    try {
-      return await this.prisma.url.update({
-        where: { id: urlId },
-        data: updateData,
-      });
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2025'
-      ) {
-        throw new NotFoundException('Url not found');
-      }
-      throw err;
-    }
+    return updated.rows[0];
   }
 }
