@@ -1,3 +1,15 @@
+# [1.53.0](https://github.com/mujan5427/save-it-backend/compare/v1.52.7...v1.53.0) (2026-03-21)
+
+
+### Bug Fixes
+
+* **bookmarks:** add "updatedAt" timestamp to URL insertion query ([bc00bcb](https://github.com/mujan5427/save-it-backend/commit/bc00bcbc11e412367e096cc04bf789660f0dc314))
+
+
+### Features
+
+* **bookmarks:** add UUID validation for category and bookmark IDs ([d42ac91](https://github.com/mujan5427/save-it-backend/commit/d42ac913041a2c7b677371f4380902499ee89bf8))
+
 ## [1.52.7](https://github.com/mujan5427/save-it-backend/compare/v1.52.6...v1.52.7) (2026-03-21)
 
 ## [1.52.6](https://github.com/mujan5427/save-it-backend/compare/v1.52.5...v1.52.6) (2026-03-21)
