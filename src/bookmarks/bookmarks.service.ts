@@ -323,8 +323,8 @@ export class BookmarksService {
       try {
         const createdUrl = await client.query<UrlIdentityRow>(
           `
-          INSERT INTO urls (original_url, og_status)
-          VALUES ($1, $2)
+          INSERT INTO urls (original_url, og_status, "updatedAt")
+          VALUES ($1, $2, NOW())
           RETURNING id
           `,
           [input, OgStatus.pending],
