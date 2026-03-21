@@ -19,89 +19,102 @@ function getDatasourceUrl(): string {
   return `${url}${sep}connection_limit=3`;
 }
 
+function createExtendedPrismaClient(
+  logger: Logger,
+  nPlusOneTracker: Map<string, number[]>,
+) {
+  return new PrismaClient({
+    datasources: {
+      db: { url: getDatasourceUrl() },
+    },
+    log: ['info', 'warn', 'error'],
+  }).$extends({
+    query: {
+      $allModels: {
+        async $allOperations({ model, operation, args, query }) {
+          const start = Date.now();
+
+          try {
+            const result = await query(args);
+            const duration = Date.now() - start;
+
+            // 慢查詢監控：超過 1 秒才記錄
+            if (duration > 1000) {
+              logger.warn(
+                `[Prisma Client] Slow query detected: model=${model} action=${operation} duration=${duration}ms`,
+              );
+            }
+
+            // 簡單 N+1 偵測：短時間內對同一 model + action 重複大量查詢
+            const modelName = model ?? 'unknown';
+            const actionName = operation ?? 'unknown';
+            const key = `${modelName}:${actionName}`;
+            const now = Date.now();
+            const windowMs = 2000; // 2 秒時間窗
+            const threshold = 20; // 超過 20 次視為可疑
+
+            const arr = nPlusOneTracker.get(key) ?? [];
+            const recent = arr.filter((ts) => now - ts <= windowMs);
+            recent.push(now);
+            nPlusOneTracker.set(key, recent);
+
+            if (recent.length === threshold) {
+              logger.warn(
+                `[Prisma Client] Potential N+1 query pattern detected: model=${modelName} action=${actionName} count=${recent.length} window=${windowMs}ms`,
+              );
+            }
+
+            return result;
+          } catch (error: any) {
+            const duration = Date.now() - start;
+            const code = error?.code;
+
+            logger.error(
+              `Prisma error: model=${model} action=${operation} duration=${duration}ms code=${code} message=${error?.message}`,
+              error?.stack,
+            );
+
+            throw error;
+          }
+        },
+      },
+    },
+  });
+}
+
+type ExtendedPrismaClient = ReturnType<typeof createExtendedPrismaClient>;
+
 @Injectable()
-export class PrismaService
-  extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
+export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
   /** 簡單的 N+1 偵測用計數器（依 model + action 聚合，儲存最近的查詢時間戳） */
   private readonly nPlusOneTracker = new Map<string, number[]>();
+  private readonly client: ExtendedPrismaClient;
 
   constructor() {
-    super({
-      datasources: {
-        db: { url: getDatasourceUrl() },
+    this.client = createExtendedPrismaClient(this.logger, this.nPlusOneTracker);
+
+    return new Proxy(this, {
+      get: (target, prop, receiver) => {
+        if (prop in target) {
+          return Reflect.get(target, prop, receiver);
+        }
+        return Reflect.get(target.client as object, prop, receiver);
       },
-      log: ['info', 'warn', 'error'],
-    });
-
-    const self: any = this;
-
-    if (typeof self.$use !== 'function') {
-      this.logger.warn(
-        'Prisma middleware `$use` is not available in this Prisma version; query monitoring is disabled.',
-      );
-      return;
-    }
-
-    self.$use(async (params, next) => {
-      const start = Date.now();
-
-      try {
-        const result = await next(params);
-        const duration = Date.now() - start;
-
-        // 慢查詢監控：超過 1 秒才記錄
-        if (duration > 1000) {
-          this.logger.warn(
-            `Slow query detected: model=${params.model} action=${params.action} duration=${duration}ms`,
-          );
-        }
-
-        // 簡單 N+1 偵測：短時間內對同一 model + action 重複大量查詢
-        const model = params.model ?? 'unknown';
-        const action = params.action ?? 'unknown';
-        const key = `${model}:${action}`;
-        const now = Date.now();
-        const windowMs = 2000; // 2 秒時間窗
-        const threshold = 20; // 超過 20 次視為可疑
-
-        const arr = this.nPlusOneTracker.get(key) ?? [];
-        const recent = arr.filter((ts) => now - ts <= windowMs);
-        recent.push(now);
-        this.nPlusOneTracker.set(key, recent);
-
-        if (recent.length === threshold) {
-          this.logger.warn(
-            `Potential N+1 query pattern detected: model=${model} action=${action} count=${recent.length} window=${windowMs}ms`,
-          );
-        }
-
-        return result;
-      } catch (error: any) {
-        const duration = Date.now() - start;
-        const code = error?.code;
-
-        this.logger.error(
-          `Prisma error: model=${params.model} action=${params.action} duration=${duration}ms code=${code} message=${error?.message}`,
-          error?.stack,
-        );
-
-        throw error;
-      }
     });
   }
 
   async onModuleInit() {
-    this.logger.log('Connecting to Prisma...');
-    await this.$connect();
-    this.logger.log('Prisma connected');
+    this.logger.log('[Prisma Client] Connecting to Prisma...');
+    await this.client.$connect();
+    this.logger.log('[Prisma Client] Prisma connected');
   }
 
   async onModuleDestroy() {
-    this.logger.log('Disconnecting Prisma...');
-    await this.$disconnect();
-    this.logger.log('Prisma disconnected');
+    this.logger.log('[Prisma Client] Disconnecting Prisma...');
+    await this.client.$disconnect();
+    this.logger.log('[Prisma Client] Prisma disconnected');
   }
 }
+
+export interface PrismaService extends ExtendedPrismaClient {}
