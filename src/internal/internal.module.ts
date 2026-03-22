@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BookmarksModule } from '../bookmarks/bookmarks.module';
+import { CloudflareQueueModule } from '../cloudflare-queue/cloudflare-queue.module';
 import { EmailModule } from '../email/email.module';
 import { InternalScrapeController } from './internal-scrape.controller';
 import { InternalScrapeService } from './internal-scrape.service';
@@ -10,10 +11,12 @@ import { InternalDownloadImageService } from './internal-download-image.service'
 import { InternalUrlsController } from './internal-urls.controller';
 import { R2UploadService } from './r2-upload.service';
 import { InternalEmailController } from './internal-email.controller';
+import { InternalBookmarksController } from './internal-bookmarks.controller';
 
 @Module({
-  imports: [BookmarksModule, EmailModule],
+  imports: [BookmarksModule, CloudflareQueueModule, EmailModule],
   controllers: [
+    InternalBookmarksController,
     InternalUrlsController,
     InternalScrapeController,
     InternalScrapeBrowserController,
