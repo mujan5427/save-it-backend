@@ -43,7 +43,6 @@ async function bootstrap() {
         'bearer',
       )
       .addTag('bookmarks', '書籤 API')
-      .addTag('email', 'Email Webhook')
       .addTag('internal', '內部 API')
       .addTag('uploads', '上傳 API')
       .build();

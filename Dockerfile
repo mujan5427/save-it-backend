@@ -15,13 +15,7 @@ COPY package.json pnpm-lock.yaml ./
 # Install dependencies
 RUN pnpm install --frozen-lockfile
 
-# Copy prisma schema
-COPY prisma ./prisma
-
-# Generate Prisma Client
-RUN pnpm prisma generate
-
-# Copy rest of source
+# Copy source (prisma/ for migrate deploy; app does not use Prisma Client at runtime)
 COPY . .
 
 # Build

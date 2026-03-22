@@ -4,7 +4,7 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { OgStatus } from '@prisma/client';
+import { OgStatus } from './og-status';
 import { RawDbService } from '../pg-driver/raw-db.service';
 
 /** 書籤列表項形狀（id 為 user_bookmark.id，url 相關欄位來自 urls 表，自訂欄位來自 user_bookmarks） */
