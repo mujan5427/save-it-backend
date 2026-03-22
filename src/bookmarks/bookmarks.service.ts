@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { OgStatus } from '@prisma/client';
 import { RawDbService } from '../pg-driver/raw-db.service';
-import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 
 /** 書籤列表項形狀（id 為 user_bookmark.id，url 相關欄位來自 urls 表，自訂欄位來自 user_bookmarks） */
 export type BookmarkListItem = {
@@ -30,8 +29,14 @@ export type CreateBookmarkResult =
   | { success: true; id: string; urlId?: string; shouldEnqueue?: boolean }
   | { success: false; message: string };
 
+type CreateBookmarkInput = {
+  url: string;
+  creator_email: string;
+};
+
 type CategoryRow = {
   id: string;
+  creator_email: string;
   name: string;
   createdAt: Date;
 };
@@ -109,31 +114,33 @@ export class BookmarksService {
     }
   }
 
-  async createCategory(name: string) {
+  async createCategory(creator_email: string, name: string) {
     const result = await this.rawDb.query<CategoryRow>(
       `
-      INSERT INTO categories (name)
-      VALUES ($1)
-      RETURNING id, name, "createdAt"
+      INSERT INTO categories (creator_email, name)
+      VALUES ($1, $2)
+      RETURNING id, creator_email, name, "createdAt"
       `,
-      [name],
+      [creator_email, name],
     );
     return result.rows[0];
   }
 
-  async getCategories() {
+  async getCategories(creator_email: string) {
     const result = await this.rawDb.query<CategoryRow>(
       `
-      SELECT id, name, "createdAt"
+      SELECT id, creator_email, name, "createdAt"
       FROM categories
+      WHERE creator_email = $1
       ORDER BY name ASC
       `,
+      [creator_email],
     );
     return result.rows;
   }
 
   /** 更新分類名稱；分類不存在則 404。 */
-  async updateCategory(id: string, name: string) {
+  async updateCategory(creator_email: string, id: string, name: string) {
     this.ensureUuid(id, 'id');
 
     const result = await this.rawDb.query<CategoryRow>(
@@ -141,9 +148,10 @@ export class BookmarksService {
       UPDATE categories
       SET name = $1
       WHERE id = $2
-      RETURNING id, name, "createdAt"
+        AND creator_email = $3
+      RETURNING id, creator_email, name, "createdAt"
       `,
-      [name, id],
+      [name, id, creator_email],
     );
     if (result.rowCount === 0) {
       throw new NotFoundException('Category not found');
@@ -153,6 +161,7 @@ export class BookmarksService {
 
   /** 批次刪除分類；任一分類不存在則 404。刪除後該分類下書籤的 category_id 由 DB ON DELETE SET NULL 自動清空。 */
   async deleteCategories(
+    creator_email: string,
     ids: string[],
   ): Promise<{ message: string; deletedCount: number }> {
     this.ensureUuidArray(ids, 'ids');
@@ -162,8 +171,9 @@ export class BookmarksService {
       SELECT id
       FROM categories
       WHERE id = ANY($1::uuid[])
+        AND creator_email = $2
       `,
-      [ids],
+      [ids, creator_email],
     );
     if (found.rows.length !== ids.length) {
       throw new NotFoundException('Category not found');
@@ -172,8 +182,9 @@ export class BookmarksService {
       `
       DELETE FROM categories
       WHERE id = ANY($1::uuid[])
+        AND creator_email = $2
       `,
-      [ids],
+      [ids, creator_email],
     );
     return {
       message: 'Categories deleted',
@@ -213,9 +224,10 @@ export class BookmarksService {
         SELECT id
         FROM categories
         WHERE id = $1
+          AND creator_email = $2
         LIMIT 1
         `,
-        [categoryIdToSet],
+        [categoryIdToSet, creator_email],
       );
       if (category.rowCount === 0) {
         throw new NotFoundException('Category not found');
@@ -258,9 +270,10 @@ export class BookmarksService {
       SELECT id
       FROM categories
       WHERE id = $1
+        AND creator_email = $2
       LIMIT 1
       `,
-      [category_id],
+      [category_id, creator_email],
     );
     if (category.rowCount === 0) {
       throw new NotFoundException('Category not found');
@@ -295,6 +308,7 @@ export class BookmarksService {
             ON u.id = ub.url_id
           LEFT JOIN categories c
             ON c.id = ub.category_id
+           AND c.creator_email = ub.creator_email
           WHERE ub.creator_email = $1
             AND ub."deletedAt" IS NULL
             AND ub.category_id IS NULL
@@ -321,6 +335,7 @@ export class BookmarksService {
             ON u.id = ub.url_id
           LEFT JOIN categories c
             ON c.id = ub.category_id
+           AND c.creator_email = ub.creator_email
           WHERE ub.creator_email = $1
             AND ub."deletedAt" IS NULL
             AND ub.category_id = $2
@@ -337,7 +352,7 @@ export class BookmarksService {
   }
 
   async createBookmark(
-    createBookmarkDto: CreateBookmarkDto,
+    createBookmarkDto: CreateBookmarkInput,
   ): Promise<CreateBookmarkResult> {
     if (!this.isValidUrl(createBookmarkDto.url)) {
       return { success: false, message: 'Invalid URL' };

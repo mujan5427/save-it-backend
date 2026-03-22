@@ -1,5 +1,5 @@
-import { IsString, IsEmail, IsUrl } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsEmail, IsUrl, IsOptional } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateBookmarkDto {
   @ApiProperty({
@@ -10,11 +10,12 @@ export class CreateBookmarkDto {
   @IsUrl()
   url: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: '建立者 Email',
     example: 'user@example.com',
   })
+  @IsOptional()
   @IsString()
   @IsEmail()
-  creator_email: string;
+  creator_email?: string;
 }

@@ -1,11 +1,12 @@
 import {
   Controller,
   Post,
-  Body,
+  Req,
   UseInterceptors,
   UploadedFile,
   HttpCode,
   HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -17,11 +18,13 @@ import {
   ApiBearerAuth,
   ApiHeader,
 } from '@nestjs/swagger';
+import { Request } from 'express';
 import {
   UploadsService,
   UploadImageApiResponse,
   UploadedImageFile,
 } from './uploads.service';
+import { SupabaseJwtPayload } from '../auth/guards/supabase-auth.guard';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -36,6 +39,15 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}
 
+  private getRequesterEmail(request: Request): string {
+    const user = (request as Request & { user?: SupabaseJwtPayload }).user;
+    const email = user?.email?.trim();
+    if (!email) {
+      throw new UnauthorizedException('Authenticated user email is required');
+    }
+    return email;
+  }
+
   @Post('image')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
@@ -46,20 +58,15 @@ export class UploadsController {
   @ApiOperation({
     summary: '上傳圖片至 R2',
     description:
-      '上傳單一圖片檔，後端統一轉成 JPEG 品質 70 後存入 Cloudflare R2，回傳 R2 object key。需帶 file 與 creator_email。',
+      '上傳單一圖片檔，後端統一轉成 JPEG 品質 70 後存入 Cloudflare R2，回傳 R2 object key。使用者身分由 JWT 自動帶入。',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['file', 'creator_email'],
+      required: ['file'],
       properties: {
         file: { type: 'string', format: 'binary', description: '圖片檔' },
-        creator_email: {
-          type: 'string',
-          example: 'user@example.com',
-          description: '上傳者 email',
-        },
       },
     },
   })
@@ -72,9 +79,9 @@ export class UploadsController {
   @ApiResponse({ status: 500, description: 'R2 設定不完整' })
   @ApiResponse({ status: 502, description: 'R2 上傳失敗' })
   async uploadImage(
+    @Req() request: Request,
     @UploadedFile() file: UploadedImageFile | undefined,
-    @Body('creator_email') creator_email: string | undefined,
   ): Promise<UploadImageApiResponse> {
-    return this.uploadsService.uploadImage(file, creator_email ?? '');
+    return this.uploadsService.uploadImage(file, this.getRequesterEmail(request));
   }
 }

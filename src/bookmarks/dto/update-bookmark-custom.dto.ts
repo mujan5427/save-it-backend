@@ -1,15 +1,7 @@
-import { IsString, IsEmail, IsOptional, IsUrl, ValidateIf } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsOptional, IsUrl, ValidateIf } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateBookmarkCustomDto {
-  @ApiProperty({
-    description: '已登入使用者的 email（僅允許更新屬於此使用者的書籤）',
-    example: 'user@example.com',
-  })
-  @IsString()
-  @IsEmail()
-  creator_email: string;
-
   @ApiPropertyOptional({
     description: '自訂標題；傳 null 或空字串可清除',
     example: 'My custom title',

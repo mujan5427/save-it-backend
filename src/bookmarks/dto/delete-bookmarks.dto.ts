@@ -1,4 +1,4 @@
-import { IsString, IsEmail, IsArray, ArrayMinSize } from 'class-validator';
+import { IsArray, ArrayMinSize, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class DeleteBookmarksDto {
@@ -9,13 +9,6 @@ export class DeleteBookmarksDto {
   })
   @IsArray()
   @ArrayMinSize(1)
+  @IsUUID('4', { each: true })
   ids: string[];
-
-  @ApiProperty({
-    description: '已登入使用者的 email（僅會刪除屬於此使用者的書籤）',
-    example: 'user@example.com',
-  })
-  @IsString()
-  @IsEmail()
-  creator_email: string;
 }

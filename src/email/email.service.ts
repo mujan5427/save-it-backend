@@ -183,36 +183,28 @@ export class EmailService {
     contentType?: string,
   ): Promise<void> {
     const ts = new Date().toISOString();
-    console.log('\n=== SendGrid Inbound Parse Webhook ===');
-    console.log('Timestamp:', ts);
+    this.logger.log('SendGrid inbound webhook received');
+    this.logger.debug(`timestamp=${ts}`);
     if (contentType != null) {
-      console.log('Content-Type:', contentType);
+      this.logger.debug(`contentType=${contentType}`);
     }
 
     if (data == null || typeof data !== 'object') {
-      console.log('[Cold] No object received:', data);
+      this.logger.warn('Webhook payload is empty or invalid object');
       this.logFiles(files);
-      console.log('==========================================\n');
       return;
     }
 
     // Cold data: raw MIME summary (avoid logging full body to prevent buffer/log overflow)
     const rawMime = data.email;
-    console.log('\n--- Cold data (raw MIME) ---');
     if (rawMime != null && rawMime !== '') {
       const len = typeof rawMime === 'string' ? rawMime.length : 0;
-      const preview =
-        typeof rawMime === 'string'
-          ? rawMime.slice(0, 200).replace(/\r?\n/g, ' ')
-          : '';
-      console.log('length:', len, 'bytes');
-      console.log('preview:', preview + (len > 200 ? '...' : ''));
+      this.logger.debug(`rawMimeBytes=${len}`);
     } else {
-      console.log('(no email field or empty)');
+      this.logger.warn('Webhook raw MIME is missing or empty');
     }
 
     // Hot data: envelope.from, text (decoded from cold data via mailparser)
-    console.log('\n--- Hot data (parsed from raw MIME via mailparser) ---');
     if (rawMime != null && rawMime !== '') {
       try {
         const parsed = await simpleParser(rawMime);
@@ -221,29 +213,12 @@ export class EmailService {
           parsed.from?.text ??
           '(none)'
         ).trim();
-        console.log('envelope.from:', envelopeFrom);
+        this.logger.debug(`envelopeFrom=${this.maskEmail(envelopeFrom)}`);
         const text = parsed.text ?? '';
         const html = parsed.html ?? '';
-        const maxPreview = 10000;
-        console.log(
-          'text:',
-          text
-            ? text.slice(0, maxPreview) +
-                (text.length > maxPreview ? '...' : '')
-            : '(empty)',
-        );
-        console.log(
-          'html:',
-          html
-            ? html.slice(0, maxPreview) +
-                (html.length > maxPreview ? '...' : '')
-            : '(empty)',
-        );
+        this.logger.debug(`textLength=${text.length} htmlLength=${html.length}`);
         const bookmarkUrls = extractUrlsFromTextAndHtml(text, html);
-        console.log(
-          'bookmark url:',
-          bookmarkUrls.length > 0 ? bookmarkUrls : '(no links)',
-        );
+        this.logger.debug(`bookmarkUrlCount=${bookmarkUrls.length}`);
 
         // 建立書籤：每個 URL 一筆，共用 envelopeFrom 作為 creator_email
         if (bookmarkUrls.length > 0 && envelopeFrom !== '(none)') {
@@ -253,46 +228,55 @@ export class EmailService {
               creator_email: envelopeFrom,
             });
             if (result.success) {
-              console.log(
-                '[Bookmark] created bookmark id:',
-                result.id,
-                'url:',
-                url,
-              );
+              this.logger.log(`[Bookmark] created id=${result.id}`);
               if (result.shouldEnqueue && result.urlId) {
                 this.cloudflareQueueService
                   .sendBookmarkMessage({ urlId: result.urlId, url })
-                  .catch((err) => console.error('[Queue] send failed', err));
+                  .catch((err) =>
+                    this.logger.error(
+                      `[Queue] send failed: ${
+                        err instanceof Error ? err.message : String(err)
+                      }`,
+                    ),
+                  );
               }
             } else {
-              console.log('[Bookmark] create failed for', url, result.message);
+              this.logger.warn(`[Bookmark] create failed: ${result.message}`);
             }
           }
         }
       } catch (err) {
-        console.log('envelope.from: (parse error)', err);
-        console.log('bookmark url: (parse error)');
+        this.logger.warn(
+          `Webhook MIME parse failed: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
       }
     } else {
-      console.log('envelope.from: (none, no raw MIME to parse)');
-      console.log('bookmark url: (none, no raw MIME to parse)');
+      this.logger.debug('Skip parsing because raw MIME is missing');
     }
 
     this.logFiles(files);
-    console.log('==========================================\n');
   }
 
   private logFiles(files: WebhookUploadedFile[]) {
     if (files.length === 0) return;
-    console.log('\n--- Uploaded Files ---');
+    this.logger.debug(`uploadedFileCount=${files.length}`);
     for (const f of files) {
-      console.log({
+      this.logger.debug(
+        JSON.stringify({
         fieldname: f.fieldname,
-        originalname: f.originalname,
         mimetype: f.mimetype,
         size: f.size,
-      });
+        }),
+      );
     }
+  }
+
+  private maskEmail(email: string): string {
+    const at = email.indexOf('@');
+    if (at <= 1) return '***';
+    return `${email.slice(0, 1)}***${email.slice(at)}`;
   }
 
   async sendTemplateEmail(

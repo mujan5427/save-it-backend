@@ -10,12 +10,11 @@ import { Request } from 'express';
 import { createRemoteJWKSet, jwtVerify, JWTPayload } from 'jose';
 
 /** Paths that do not require Supabase JWT (skip verification). */
-function isPublicPath(path: string): boolean {
+function isPublicPath(path: string, isProd: boolean): boolean {
   const p = path.startsWith('/') ? path : `/${path}`;
   if (p.startsWith('/internal')) return true;
   if (p === '/email/webhook') return true;
-  if (p.startsWith('/api')) return true;
-  if (p.startsWith('/auth')) return true;
+  if (!isProd && p.startsWith('/api')) return true;
   if (p === '/openapi.json' || p.endsWith('/openapi.json')) return true;
   return false;
 }
@@ -33,8 +32,9 @@ export class SupabaseAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
     const path = request.path ?? request.url?.split('?')[0] ?? '';
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
 
-    if (isPublicPath(path)) {
+    if (isPublicPath(path, isProd)) {
       return true;
     }
 

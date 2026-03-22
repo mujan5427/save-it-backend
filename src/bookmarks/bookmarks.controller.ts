@@ -6,11 +6,13 @@ import {
   Delete,
   Body,
   Param,
-  Query,
+  Req,
   HttpCode,
   HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { Request } from 'express';
 import { BookmarksService } from './bookmarks.service';
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -20,6 +22,7 @@ import { DeleteBookmarksDto } from './dto/delete-bookmarks.dto';
 import { DeleteCategoriesDto } from './dto/delete-categories.dto';
 import { UpdateBookmarkCustomDto } from './dto/update-bookmark-custom.dto';
 import { CloudflareQueueService } from '../cloudflare-queue/cloudflare-queue.service';
+import { SupabaseJwtPayload } from '../auth/guards/supabase-auth.guard';
 
 @ApiTags('bookmarks')
 @ApiBearerAuth('bearer')
@@ -35,6 +38,15 @@ export class BookmarksController {
     private readonly cloudflareQueueService: CloudflareQueueService,
   ) {}
 
+  private getRequesterEmail(request: Request): string {
+    const user = (request as Request & { user?: SupabaseJwtPayload }).user;
+    const email = user?.email?.trim();
+    if (!email) {
+      throw new UnauthorizedException('Authenticated user email is required');
+    }
+    return email;
+  }
+
   @ApiOperation({ summary: '創建新分類' })
   @ApiBody({
     type: CreateCategoryDto,
@@ -43,15 +55,18 @@ export class BookmarksController {
   })
   @ApiResponse({ status: 201, description: '分類創建成功' })
   @Post('categories')
-  createCategory(@Body() dto: CreateCategoryDto) {
-    return this.bookmarksService.createCategory(dto.name);
+  createCategory(@Req() request: Request, @Body() dto: CreateCategoryDto) {
+    return this.bookmarksService.createCategory(
+      this.getRequesterEmail(request),
+      dto.name,
+    );
   }
 
   @ApiOperation({ summary: '獲取所有分類' })
   @ApiResponse({ status: 200, description: '成功獲取分類列表' })
   @Get('categories')
-  getCategories() {
-    return this.bookmarksService.getCategories();
+  getCategories(@Req() request: Request) {
+    return this.bookmarksService.getCategories(this.getRequesterEmail(request));
   }
 
   @ApiOperation({ summary: '更新分類名稱' })
@@ -60,8 +75,16 @@ export class BookmarksController {
   @ApiResponse({ status: 200, description: '更新成功' })
   @ApiResponse({ status: 404, description: '分類不存在' })
   @Patch('categories/:id')
-  updateCategory(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
-    return this.bookmarksService.updateCategory(id, dto.name);
+  updateCategory(
+    @Req() request: Request,
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryDto,
+  ) {
+    return this.bookmarksService.updateCategory(
+      this.getRequesterEmail(request),
+      id,
+      dto.name,
+    );
   }
 
   @ApiOperation({
@@ -79,19 +102,16 @@ export class BookmarksController {
   })
   @ApiResponse({ status: 404, description: '任一分類不存在' })
   @Delete('categories')
-  deleteCategories(@Body() dto: DeleteCategoriesDto) {
-    return this.bookmarksService.deleteCategories(dto.ids);
+  deleteCategories(@Req() request: Request, @Body() dto: DeleteCategoriesDto) {
+    return this.bookmarksService.deleteCategories(
+      this.getRequesterEmail(request),
+      dto.ids,
+    );
   }
 
   @ApiOperation({
     summary: '依登入者 email 查詢書籤',
-    description: '傳入 creator_email 查詢該使用者相關聯的書籤，回傳陣列（依建立時間降序）',
-  })
-  @ApiQuery({
-    name: 'creator_email',
-    description: '已登入使用者的 email（與 bookmarks 表 creator_email 對應）',
-    example: 'user@example.com',
-    required: true,
+    description: '以 JWT 使用者 email 查詢該使用者相關聯的書籤，回傳陣列（依建立時間降序）',
   })
   @ApiResponse({
     status: 200,
@@ -129,11 +149,8 @@ export class BookmarksController {
     },
   })
   @Get()
-  async getBookmarksByEmail(@Query('creator_email') creator_email: string) {
-    const email = creator_email?.trim();
-    if (!email) {
-      return { status: 'fail' as const, data: null };
-    }
+  async getBookmarksByEmail(@Req() request: Request) {
+    const email = this.getRequesterEmail(request);
     const bookmarks = await this.bookmarksService.findByCreatorEmail(email);
     return { status: 'success' as const, data: bookmarks };
   }
@@ -143,12 +160,6 @@ export class BookmarksController {
     description: '回傳資料結構同 GET /bookmarks。分類不存在則 404。',
   })
   @ApiParam({ name: 'categoryId', description: '分類 ID' })
-  @ApiQuery({
-    name: 'creator_email',
-    description: '已登入使用者的 email',
-    example: 'user@example.com',
-    required: true,
-  })
   @ApiResponse({
     status: 200,
     description: '成功，data 為該分類內書籤陣列（依建立時間降序）',
@@ -182,13 +193,10 @@ export class BookmarksController {
   @ApiResponse({ status: 404, description: '分類不存在' })
   @Get('categories/:categoryId/bookmarks')
   async getBookmarksByCategory(
+    @Req() request: Request,
     @Param('categoryId') categoryId: string,
-    @Query('creator_email') creator_email: string,
   ) {
-    const email = creator_email?.trim();
-    if (!email) {
-      return { status: 'fail' as const, data: null };
-    }
+    const email = this.getRequesterEmail(request);
     const bookmarks =
       await this.bookmarksService.findByCreatorEmailAndCategoryId(
         email,
@@ -199,17 +207,16 @@ export class BookmarksController {
 
   @ApiOperation({
     summary: '創建新書籤',
-    description: '必填：url、creator_email。回應僅包含是否成功。',
+    description: '必填：url。creator_email 由 JWT 使用者自動帶入。回應僅包含是否成功。',
   })
   @ApiBody({
     type: CreateBookmarkDto,
-    description: '書籤資料（url、creator_email 必填）',
+    description: '書籤資料（url 必填）',
     examples: {
       default: {
         summary: '請求範例',
         value: {
           url: 'https://example.com',
-          creator_email: 'user@example.com',
         },
       },
     },
@@ -231,8 +238,15 @@ export class BookmarksController {
   })
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async createBookmark(@Body() createBookmarkDto: CreateBookmarkDto) {
-    const result = await this.bookmarksService.createBookmark(createBookmarkDto);
+  async createBookmark(
+    @Req() request: Request,
+    @Body() createBookmarkDto: CreateBookmarkDto,
+  ) {
+    const creatorEmail = this.getRequesterEmail(request);
+    const result = await this.bookmarksService.createBookmark({
+      url: createBookmarkDto.url,
+      creator_email: creatorEmail,
+    });
     if (
       result.success &&
       result.shouldEnqueue &&
@@ -251,11 +265,11 @@ export class BookmarksController {
 
   @ApiOperation({
     summary: '批次軟刪除書籤',
-    description: '依 id 陣列軟刪除書籤，僅會刪除屬於該 creator_email 的紀錄。同一 URL 被不同使用者儲存時，刪除互不影響。',
+    description: '依 id 陣列軟刪除書籤，僅會刪除屬於 JWT 使用者的紀錄。同一 URL 被不同使用者儲存時，刪除互不影響。',
   })
   @ApiBody({
     type: DeleteBookmarksDto,
-    description: 'ids：書籤 ID 陣列；creator_email：已登入使用者 email',
+    description: 'ids：書籤 ID 陣列',
   })
   @ApiResponse({
     status: 200,
@@ -263,13 +277,16 @@ export class BookmarksController {
     schema: { example: { message: 'Bookmarks removed successfully', deletedCount: 2 } },
   })
   @Delete()
-  removeBookmarks(@Body() dto: DeleteBookmarksDto) {
-    return this.bookmarksService.removeBookmarks(dto.creator_email, dto.ids);
+  removeBookmarks(@Req() request: Request, @Body() dto: DeleteBookmarksDto) {
+    return this.bookmarksService.removeBookmarks(
+      this.getRequesterEmail(request),
+      dto.ids,
+    );
   }
 
   @ApiOperation({
     summary: '更新書籤自訂標題與圖片',
-    description: '僅允許更新屬於該 creator_email 且未軟刪除的書籤。傳 null 或空字串可清除自訂欄位。',
+    description: '僅允許更新屬於 JWT 使用者且未軟刪除的書籤。傳 null 或空字串可清除自訂欄位。',
   })
   @ApiParam({ name: 'id', description: '書籤 ID（user_bookmark.id）' })
   @ApiBody({ type: UpdateBookmarkCustomDto })
@@ -281,18 +298,23 @@ export class BookmarksController {
   @ApiResponse({ status: 404, description: '書籤不存在或無權限' })
   @Patch(':id')
   updateBookmarkCustom(
+    @Req() request: Request,
     @Param('id') id: string,
     @Body() dto: UpdateBookmarkCustomDto,
   ) {
-    return this.bookmarksService.updateBookmarkCustom(id, dto.creator_email, {
+    return this.bookmarksService.updateBookmarkCustom(
+      id,
+      this.getRequesterEmail(request),
+      {
       custom_title: dto.custom_title,
       custom_cover_photo_url: dto.custom_cover_photo_url,
-    });
+      },
+    );
   }
 
   @ApiOperation({
     summary: '將書籤加入或移出分類',
-    description: '僅書籤擁有者（creator_email）可操作。一個書籤僅能屬於一個分類。傳 category_id 為 null 或省略表示移出分類。',
+    description: '僅書籤擁有者（JWT 使用者）可操作。一個書籤僅能屬於一個分類。傳 category_id 為 null 或省略表示移出分類。',
   })
   @ApiParam({ name: 'id', description: '書籤 ID（user_bookmark.id）' })
   @ApiBody({ type: AssignBookmarkCategoryDto })
@@ -304,9 +326,14 @@ export class BookmarksController {
   @ApiResponse({ status: 404, description: '書籤或分類不存在或無權限' })
   @Patch(':id/category')
   assignBookmarkToCategory(
+    @Req() request: Request,
     @Param('id') id: string,
     @Body() dto: AssignBookmarkCategoryDto,
   ) {
-    return this.bookmarksService.assignBookmarkToCategory(id, dto.creator_email, dto.category_id);
+    return this.bookmarksService.assignBookmarkToCategory(
+      id,
+      this.getRequesterEmail(request),
+      dto.category_id,
+    );
   }
 }

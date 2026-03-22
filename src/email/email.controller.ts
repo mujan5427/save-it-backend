@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Controller,
   Post,
   Body,
@@ -6,6 +7,7 @@ import {
   UseInterceptors,
   UploadedFiles,
 } from '@nestjs/common';
+import { timingSafeEqual } from 'crypto';
 import {
   ApiTags,
   ApiOperation,
@@ -14,6 +16,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
+import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { EmailService, WebhookUploadedFile } from './email.service';
 import { SendGridWebhookDto } from './dto/sendgrid-webhook.dto';
@@ -24,7 +27,38 @@ const MULTER_LIMIT_MB = 31;
 @ApiTags('email')
 @Controller('email')
 export class EmailController {
-  constructor(private readonly emailService: EmailService) {}
+  constructor(
+    private readonly emailService: EmailService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  private assertWebhookSecret(request: Request): void {
+    const expectedSecret = this.configService.get<string>(
+      'SENDGRID_INBOUND_WEBHOOK_SECRET',
+    );
+    if (!expectedSecret) {
+      throw new ForbiddenException('Webhook secret is not configured');
+    }
+
+    const providedHeader = request.headers['x-webhook-secret'];
+    const providedHeaderSecret =
+      typeof providedHeader === 'string' ? providedHeader : undefined;
+    const providedQuerySecret =
+      typeof request.query.secret === 'string' ? request.query.secret : undefined;
+    const providedSecret = providedHeaderSecret ?? providedQuerySecret;
+    if (!providedSecret) {
+      throw new ForbiddenException('Missing webhook secret');
+    }
+
+    const expectedBuffer = Buffer.from(expectedSecret, 'utf8');
+    const providedBuffer = Buffer.from(providedSecret, 'utf8');
+    if (
+      expectedBuffer.length !== providedBuffer.length ||
+      !timingSafeEqual(expectedBuffer, providedBuffer)
+    ) {
+      throw new ForbiddenException('Invalid webhook secret');
+    }
+  }
 
   @ApiOperation({
     summary: '接收 SendGrid Inbound Parse Webhook',
@@ -80,6 +114,8 @@ export class EmailController {
     @Body() data: any,
     @UploadedFiles() files?: WebhookUploadedFile[],
   ) {
+    this.assertWebhookSecret(req);
+
     const contentType = req.headers['content-type'] ?? '(none)';
     await this.emailService.logWebhookData(data ?? {}, files ?? [], contentType);
 
