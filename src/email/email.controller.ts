@@ -34,11 +34,10 @@ export class EmailController {
   ) {}
 
   private assertWebhookSecret(request: Request): void {
-    const expectedSecret = this.configService.get<string>(
-      'SENDGRID_INBOUND_WEBHOOK_SECRET',
-    );
+    const expectedSecret =
+      this.configService.get<string>('INTERNAL_SECRET');
     if (!expectedSecret) {
-      throw new ForbiddenException('Webhook secret is not configured');
+      throw new ForbiddenException('Internal secret not configured');
     }
 
     const providedHeader = request.headers['x-webhook-secret'];
@@ -61,7 +60,7 @@ export class EmailController {
   @ApiOperation({
     summary: '接收 SendGrid Inbound Parse Webhook',
     description:
-      '接收 SendGrid Inbound Parse webhook。SendGrid 使用 multipart/form-data。驗證：請在反向代理或 SendGrid 設定中帶入 Header `x-webhook-secret`（值須與環境變數 SENDGRID_INBOUND_WEBHOOK_SECRET 一致）；勿使用 query string 傳 secret，以免被 access log 記錄。',
+      '接收 SendGrid Inbound Parse webhook。SendGrid 使用 multipart/form-data。驗證：請在反向代理或 SendGrid 設定中帶入 Header `x-webhook-secret`（值須與環境變數 INTERNAL_SECRET 一致，與內部 API 所用相同）；勿使用 query string 傳 secret，以免被 access log 記錄。',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -94,7 +93,7 @@ export class EmailController {
   @ApiHeader({
     name: 'x-webhook-secret',
     description:
-      '必須與環境變數 SENDGRID_INBOUND_WEBHOOK_SECRET 相同（僅接受此 header，不接受 query）',
+      '必須與環境變數 INTERNAL_SECRET 相同（僅接受此 header，不接受 query）',
     required: true,
   })
   @ApiResponse({
