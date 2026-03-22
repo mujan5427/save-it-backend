@@ -1,3 +1,10 @@
+# [1.56.0](https://github.com/mujan5427/save-it-backend/compare/v1.55.0...v1.56.0) (2026-03-22)
+
+
+### Features
+
+* **bookmarks:** enhance soft delete functionality to clear category_id ([100aa10](https://github.com/mujan5427/save-it-backend/commit/100aa107615fb81bbdd70538df8f47caf5c442bf))
+
 # [1.55.0](https://github.com/mujan5427/save-it-backend/compare/v1.54.0...v1.55.0) (2026-03-22)
 
 
