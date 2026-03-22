@@ -265,7 +265,8 @@ export class BookmarksController {
 
   @ApiOperation({
     summary: '批次軟刪除書籤',
-    description: '依 id 陣列軟刪除書籤，僅會刪除屬於 JWT 使用者的紀錄。同一 URL 被不同使用者儲存時，刪除互不影響。',
+    description:
+      '依 id 陣列軟刪除書籤，僅會刪除屬於 JWT 使用者的紀錄；同時將 category_id 清空。同一 URL 被不同使用者儲存時，刪除互不影響。',
   })
   @ApiBody({
     type: DeleteBookmarksDto,

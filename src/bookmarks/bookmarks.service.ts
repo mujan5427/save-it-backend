@@ -553,7 +553,7 @@ export class BookmarksService {
     };
   }
 
-  /** 批次軟刪除：僅更新屬於該 creator_email 且尚未軟刪除的書籤，設 deletedAt。不屬於的 id 略過。 */
+  /** 批次軟刪除：僅更新屬於該 creator_email 且尚未軟刪除的書籤，設 deletedAt 並清空 category_id。不屬於的 id 略過。 */
   async removeBookmarks(
     creator_email: string,
     ids: string[],
@@ -563,7 +563,8 @@ export class BookmarksService {
     const result = await this.rawDb.query(
       `
       UPDATE user_bookmarks
-      SET "deletedAt" = NOW()
+      SET "deletedAt" = NOW(),
+          category_id = NULL
       WHERE creator_email = $1
         AND "deletedAt" IS NULL
         AND id = ANY($2::uuid[])
