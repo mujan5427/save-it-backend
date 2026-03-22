@@ -14,6 +14,7 @@ import {
   ApiResponse,
   ApiConsumes,
   ApiBody,
+  ApiHeader,
 } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
@@ -41,13 +42,10 @@ export class EmailController {
     }
 
     const providedHeader = request.headers['x-webhook-secret'];
-    const providedHeaderSecret =
+    const providedSecret =
       typeof providedHeader === 'string' ? providedHeader : undefined;
-    const providedQuerySecret =
-      typeof request.query.secret === 'string' ? request.query.secret : undefined;
-    const providedSecret = providedHeaderSecret ?? providedQuerySecret;
     if (!providedSecret) {
-      throw new ForbiddenException('Missing webhook secret');
+      throw new ForbiddenException('Missing x-webhook-secret header');
     }
 
     const expectedBuffer = Buffer.from(expectedSecret, 'utf8');
@@ -63,7 +61,7 @@ export class EmailController {
   @ApiOperation({
     summary: '接收 SendGrid Inbound Parse Webhook',
     description:
-      '接收 SendGrid Inbound Parse webhook 的所有資料並記錄到 console。SendGrid 使用 multipart/form-data，支援 Default 與 Raw 格式。',
+      '接收 SendGrid Inbound Parse webhook。SendGrid 使用 multipart/form-data。驗證：請在反向代理或 SendGrid 設定中帶入 Header `x-webhook-secret`（值須與環境變數 SENDGRID_INBOUND_WEBHOOK_SECRET 一致）；勿使用 query string 傳 secret，以免被 access log 記錄。',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -92,6 +90,12 @@ export class EmailController {
         },
       },
     },
+  })
+  @ApiHeader({
+    name: 'x-webhook-secret',
+    description:
+      '必須與環境變數 SENDGRID_INBOUND_WEBHOOK_SECRET 相同（僅接受此 header，不接受 query）',
+    required: true,
   })
   @ApiResponse({
     status: 200,
