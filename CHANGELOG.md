@@ -1,3 +1,10 @@
+# [1.57.0](https://github.com/mujan5427/save-it-backend/compare/v1.56.1...v1.57.0) (2026-03-22)
+
+
+### Features
+
+* **bookmarks:** add internal bookmarks controller and DTO ([f2b816c](https://github.com/mujan5427/save-it-backend/commit/f2b816c5c7c5a3d61f16411344b001b886d73d2e))
+
 ## [1.56.1](https://github.com/mujan5427/save-it-backend/compare/v1.56.0...v1.56.1) (2026-03-22)
 
 
