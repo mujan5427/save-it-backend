@@ -33,11 +33,11 @@ export class UploadsService {
 
   async uploadImage(
     file: UploadedImageFile | undefined,
-    creator_email: string,
+    requesterEmail: string,
   ): Promise<UploadImageApiResponse> {
-    const email = creator_email?.trim();
+    const email = requesterEmail?.trim();
     if (!email) {
-      throw new BadRequestException('creator_email is required');
+      throw new BadRequestException('Authenticated user email is required');
     }
     if (!file?.buffer) {
       throw new BadRequestException('file is required');

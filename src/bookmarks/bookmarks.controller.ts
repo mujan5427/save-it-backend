@@ -207,7 +207,8 @@ export class BookmarksController {
 
   @ApiOperation({
     summary: '創建新書籤',
-    description: '必填：url。creator_email 由 JWT 使用者自動帶入。回應僅包含是否成功。',
+    description:
+      '必填：url。建立者 email 僅由 Authorization Bearer JWT 解析，請求 body 不得帶入 email 欄位。',
   })
   @ApiBody({
     type: CreateBookmarkDto,
