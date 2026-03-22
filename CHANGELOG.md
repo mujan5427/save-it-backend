@@ -1,3 +1,10 @@
+# [1.55.0](https://github.com/mujan5427/save-it-backend/compare/v1.54.0...v1.55.0) (2026-03-22)
+
+
+### Features
+
+* **email:** enhance webhook secret validation and documentation ([23314fc](https://github.com/mujan5427/save-it-backend/commit/23314fc5871121d76fda73821e66d8d7c0ff59b2))
+
 # [1.54.0](https://github.com/mujan5427/save-it-backend/compare/v1.53.0...v1.54.0) (2026-03-22)
 
 
