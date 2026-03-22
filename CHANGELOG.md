@@ -1,3 +1,10 @@
+# [1.54.0](https://github.com/mujan5427/save-it-backend/compare/v1.53.0...v1.54.0) (2026-03-22)
+
+
+### Features
+
+* **bookmarks:** implement creator_email for category and bookmark management ([cc59e0e](https://github.com/mujan5427/save-it-backend/commit/cc59e0ed6cfd9377595dd2d812c2382acf1c71a1))
+
 # [1.53.0](https://github.com/mujan5427/save-it-backend/compare/v1.52.7...v1.53.0) (2026-03-21)
 
 
