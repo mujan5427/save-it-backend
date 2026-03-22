@@ -1,3 +1,10 @@
+## [1.56.1](https://github.com/mujan5427/save-it-backend/compare/v1.56.0...v1.56.1) (2026-03-22)
+
+
+### Bug Fixes
+
+* **email:** update webhook secret validation and documentation ([668f596](https://github.com/mujan5427/save-it-backend/commit/668f5962e6b007f769550933a90346c73379f737))
+
 # [1.56.0](https://github.com/mujan5427/save-it-backend/compare/v1.55.0...v1.56.0) (2026-03-22)
 
 
