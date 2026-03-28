@@ -1,3 +1,10 @@
+# [1.58.0](https://github.com/mujan5427/save-it-backend/compare/v1.57.2...v1.58.0) (2026-03-28)
+
+
+### Features
+
+* **notes:** add Note and Participant models with migration ([3fc6a82](https://github.com/mujan5427/save-it-backend/commit/3fc6a82b32e469f95a8594eaa083afb621b23360))
+
 ## [1.57.2](https://github.com/mujan5427/save-it-backend/compare/v1.57.1...v1.57.2) (2026-03-22)
 
 ## [1.57.1](https://github.com/mujan5427/save-it-backend/compare/v1.57.0...v1.57.1) (2026-03-22)
