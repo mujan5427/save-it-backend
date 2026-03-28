@@ -1,3 +1,11 @@
+# [1.60.0](https://github.com/mujan5427/save-it-backend/compare/v1.59.0...v1.60.0) (2026-03-28)
+
+
+### Features
+
+* **notes:** add functionality to include participants in notes ([1ad8e53](https://github.com/mujan5427/save-it-backend/commit/1ad8e530237ee68721f9b495fc47670ad674f620))
+* **notes:** enhance note retrieval to include participant notes ([d56b8f4](https://github.com/mujan5427/save-it-backend/commit/d56b8f49a60fb486d5ad14fedde396a912a56851))
+
 # [1.59.0](https://github.com/mujan5427/save-it-backend/compare/v1.58.0...v1.59.0) (2026-03-28)
 
 
