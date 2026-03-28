@@ -75,7 +75,7 @@ export class NotesController {
   @ApiOperation({
     summary: '取得紙條列表',
     description:
-      '依登入者 email 查詢該使用者建立的紙條，以及其在 participants 表中參與的紙條；合併後依建立時間降序。僅 status 為 completed 時回傳 content_url，否則為 null。',
+      '依登入者 email 查詢該使用者建立的紙條，以及其在 participants 表中參與的紙條；合併後依建立時間降序。建立者對自己的紙條任何狀態皆回傳 content_url；參與者僅在該紙條 status 為 completed 時回傳 content_url，否則為 null。',
   })
   @ApiOkResponse({
     description: '紙條陣列',

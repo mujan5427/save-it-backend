@@ -25,7 +25,7 @@ export type NoteRow = {
   unlocked_at: Date | null;
 };
 
-/** GET /notes：未達 completed 時不暴露 content_url。 */
+/** GET /notes：建立者一律可見 content_url；參與者僅在 completed 時可見。 */
 export type NoteListItem = Omit<NoteRow, 'content_url'> & {
   content_url: string | null;
 };
@@ -73,10 +73,13 @@ export class NotesService {
     };
   }
 
-  private toListItem(row: NoteRow): NoteListItem {
+  private toListItem(row: NoteRow, requester_email: string): NoteListItem {
+    const req = requester_email.trim().toLowerCase();
+    const isCreator = row.creator_email.trim().toLowerCase() === req;
+    const showContentUrl = isCreator || row.status === 'completed';
     return {
       ...row,
-      content_url: row.status === 'completed' ? row.content_url : null,
+      content_url: showContentUrl ? row.content_url : null,
     };
   }
 
@@ -169,7 +172,9 @@ export class NotesService {
       `,
       [requester_email],
     );
-    return result.rows.map((row) => this.toListItem(this.mapNoteRow(row)));
+    return result.rows.map((row) =>
+      this.toListItem(this.mapNoteRow(row), requester_email),
+    );
   }
 
   private async requireNoteByIdentifier(

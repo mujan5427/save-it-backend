@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** GET /notes 列表單筆：僅在 status 為 completed 時回傳 content_url（否則為 null）。 */
+/** GET /notes 列表單筆：建立者任何狀態皆有 content_url；參與者僅在 completed 時有 content_url。 */
 export class NoteListItemDto {
   @ApiProperty({ description: '內部 ID（字串化 bigint）', example: '42' })
   id: string;
@@ -12,7 +12,8 @@ export class NoteListItemDto {
   creator_email: string;
 
   @ApiProperty({
-    description: '書籤連結或內容（僅 status 為 completed 時有值）',
+    description:
+      '書籤連結或內容。建立者任何狀態皆有值；參與者僅在 status 為 completed 時有值，否則為 null。',
     nullable: true,
     example: 'https://example.com/article',
   })
