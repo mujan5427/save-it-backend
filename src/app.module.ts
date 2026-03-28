@@ -10,6 +10,7 @@ import { EmailModule } from './email/email.module';
 import { InternalModule } from './internal/internal.module';
 import { CloudflareQueueModule } from './cloudflare-queue/cloudflare-queue.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { NotesModule } from './notes/notes.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { UploadsModule } from './uploads/uploads.module';
     InternalModule,
     CloudflareQueueModule,
     UploadsModule,
+    NotesModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: SupabaseAuthGuard }],

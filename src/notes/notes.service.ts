@@ -1,0 +1,145 @@
+import { randomInt } from 'node:crypto';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { RawDbService } from '../pg-driver/raw-db.service';
+import { CreateNoteDto } from './dto/create-note.dto';
+
+const IDENTIFIER_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const MAX_IDENTIFIER_ATTEMPTS = 12;
+
+export type NoteRow = {
+  id: string;
+  identifier: string;
+  creator_email: string;
+  content_url: string;
+  threshold: number;
+  status: string;
+  is_notified: boolean;
+  created_at: Date;
+  unlocked_at: Date | null;
+};
+
+@Injectable()
+export class NotesService {
+  constructor(private readonly rawDb: RawDbService) {}
+
+  private randomIdentifier(): string {
+    let s = '';
+    for (let i = 0; i < 6; i++) {
+      s += IDENTIFIER_ALPHABET[randomInt(0, IDENTIFIER_ALPHABET.length)];
+    }
+    return s;
+  }
+
+  private mapNoteRow(row: {
+    id: string | number | bigint;
+    identifier: string;
+    creator_email: string;
+    content_url: string;
+    threshold: number;
+    status: string;
+    is_notified: boolean;
+    created_at: Date;
+    unlocked_at: Date | null;
+  }): NoteRow {
+    return {
+      id: String(row.id),
+      identifier: row.identifier,
+      creator_email: row.creator_email,
+      content_url: row.content_url,
+      threshold: row.threshold,
+      status: row.status,
+      is_notified: row.is_notified,
+      created_at: row.created_at,
+      unlocked_at: row.unlocked_at,
+    };
+  }
+
+  async createNote(
+    creator_email: string,
+    dto: CreateNoteDto,
+  ): Promise<NoteRow> {
+    const threshold = dto.threshold ?? 1;
+
+    for (let attempt = 0; attempt < MAX_IDENTIFIER_ATTEMPTS; attempt++) {
+      const identifier = this.randomIdentifier();
+      try {
+        const result = await this.rawDb.query<{
+          id: string | number | bigint;
+          identifier: string;
+          creator_email: string;
+          content_url: string;
+          threshold: number;
+          status: string;
+          is_notified: boolean;
+          created_at: Date;
+          unlocked_at: Date | null;
+        }>(
+          `
+          INSERT INTO notes (identifier, creator_email, content_url, threshold)
+          VALUES ($1, $2, $3, $4)
+          RETURNING
+            id,
+            identifier,
+            creator_email,
+            content_url,
+            threshold,
+            status,
+            is_notified,
+            created_at,
+            unlocked_at
+          `,
+          [identifier, creator_email, dto.content_url, threshold],
+        );
+        const row = result.rows[0];
+        if (!row) {
+          throw new ConflictException('Failed to create note');
+        }
+        return this.mapNoteRow(row);
+      } catch (err: unknown) {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? (err as { code?: string }).code
+            : undefined;
+        if (code === '23505') {
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    throw new ConflictException('Could not allocate a unique note identifier');
+  }
+
+  async listNotes(creator_email: string): Promise<NoteRow[]> {
+    const result = await this.rawDb.query<{
+      id: string | number | bigint;
+      identifier: string;
+      creator_email: string;
+      content_url: string;
+      threshold: number;
+      status: string;
+      is_notified: boolean;
+      created_at: Date;
+      unlocked_at: Date | null;
+    }>(
+      `
+      SELECT
+        id,
+        identifier,
+        creator_email,
+        content_url,
+        threshold,
+        status,
+        is_notified,
+        created_at,
+        unlocked_at
+      FROM notes
+      WHERE creator_email = $1
+      ORDER BY created_at DESC
+      `,
+      [creator_email],
+    );
+    return result.rows.map((row) => this.mapNoteRow(row));
+  }
+}
