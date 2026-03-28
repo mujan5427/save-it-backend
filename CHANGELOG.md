@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/mujan5427/save-it-backend/compare/v1.61.1...v1.62.0) (2026-03-28)
+
+
+### Features
+
+* **notes:** update note retrieval to include content_url conditionally ([a2e301c](https://github.com/mujan5427/save-it-backend/commit/a2e301ccee132f962f8e25c93a51f6953eccf3b3))
+
 ## [1.61.1](https://github.com/mujan5427/save-it-backend/compare/v1.61.0...v1.61.1) (2026-03-28)
 
 # [1.61.0](https://github.com/mujan5427/save-it-backend/compare/v1.60.0...v1.61.0) (2026-03-28)
