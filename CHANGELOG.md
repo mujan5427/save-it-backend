@@ -1,3 +1,10 @@
+# [1.63.0](https://github.com/mujan5427/save-it-backend/compare/v1.62.0...v1.63.0) (2026-03-28)
+
+
+### Features
+
+* **notes:** introduce NoteStatus enum and update Note model ([93a97d7](https://github.com/mujan5427/save-it-backend/commit/93a97d742f8e071a685750c1964c7daf3faba192))
+
 # [1.62.0](https://github.com/mujan5427/save-it-backend/compare/v1.61.1...v1.62.0) (2026-03-28)
 
 
