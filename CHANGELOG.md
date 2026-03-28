@@ -1,3 +1,10 @@
+# [1.59.0](https://github.com/mujan5427/save-it-backend/compare/v1.58.0...v1.59.0) (2026-03-28)
+
+
+### Features
+
+* **notes:** implement notes functionality with controller, service, and DTOs ([eb1c01e](https://github.com/mujan5427/save-it-backend/commit/eb1c01e7f58dd42d4b82a13288c75a2c1579a2f6))
+
 # [1.58.0](https://github.com/mujan5427/save-it-backend/compare/v1.57.2...v1.58.0) (2026-03-28)
 
 
