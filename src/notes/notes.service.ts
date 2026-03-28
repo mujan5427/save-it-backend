@@ -111,7 +111,7 @@ export class NotesService {
     throw new ConflictException('Could not allocate a unique note identifier');
   }
 
-  async listNotes(creator_email: string): Promise<NoteRow[]> {
+  async listNotes(requester_email: string): Promise<NoteRow[]> {
     const result = await this.rawDb.query<{
       id: string | number | bigint;
       identifier: string;
@@ -125,20 +125,24 @@ export class NotesService {
     }>(
       `
       SELECT
-        id,
-        identifier,
-        creator_email,
-        content_url,
-        threshold,
-        status,
-        is_notified,
-        created_at,
-        unlocked_at
-      FROM notes
-      WHERE creator_email = $1
-      ORDER BY created_at DESC
+        n.id,
+        n.identifier,
+        n.creator_email,
+        n.content_url,
+        n.threshold,
+        n.status,
+        n.is_notified,
+        n.created_at,
+        n.unlocked_at
+      FROM notes n
+      WHERE n.creator_email = $1
+         OR EXISTS (
+           SELECT 1 FROM participants p
+           WHERE p.note_id = n.id AND p.email = $1
+         )
+      ORDER BY n.created_at DESC
       `,
-      [creator_email],
+      [requester_email],
     );
     return result.rows.map((row) => this.mapNoteRow(row));
   }

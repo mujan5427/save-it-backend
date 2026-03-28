@@ -73,7 +73,8 @@ export class NotesController {
 
   @ApiOperation({
     summary: '取得紙條列表',
-    description: '依登入者 email 查詢該使用者建立的紙條，依建立時間降序',
+    description:
+      '依登入者 email 查詢該使用者建立的紙條，以及其在 participants 表中參與的紙條；合併後依建立時間降序',
   })
   @ApiOkResponse({
     description: '紙條陣列',
