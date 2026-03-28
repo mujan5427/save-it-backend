@@ -32,6 +32,11 @@ enum OgStatus {
   error      // 抓取失敗
 }
 
+enum NoteStatus {
+  pending   // 尚未達標解鎖
+  completed // 已達標
+}
+
 model Url {
   id              String    @id @default(uuid()) @db.Uuid
   original_url    String    @unique
@@ -71,7 +76,7 @@ model Note {
   creator_email  String
   content_url    String
   threshold      Int           @default(1)
-  status         String        @default("pending")
+  status         NoteStatus    @default(pending)
   is_notified    Boolean       @default(false)
   created_at     DateTime      @default(now()) @db.Timestamptz(3)
   unlocked_at    DateTime?     @db.Timestamptz(3)
