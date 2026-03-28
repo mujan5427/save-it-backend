@@ -160,35 +160,28 @@ export class NotesService {
     return result.rows.map((row) => this.mapNoteRow(row));
   }
 
-  /**
-   * 由紙條建立者新增一名參與者（依 notes.identifier 查找紙條）。
-   */
-  async addParticipant(
-    requester_email: string,
-    note_identifier: string,
-    participant_email: string,
-  ): Promise<ParticipantRow> {
-    const req = requester_email.trim().toLowerCase();
-    const participant = participant_email.trim().toLowerCase();
-    const ident = note_identifier.trim();
-
+  private async requireNoteByIdentifier(
+    ident: string,
+  ): Promise<{ id: string | number | bigint; creator_email: string }> {
     const noteResult = await this.rawDb.query<{
       id: string | number | bigint;
       creator_email: string;
-    }>(`SELECT id, creator_email FROM notes WHERE identifier = $1`, [
-      ident,
-    ]);
+    }>(`SELECT id, creator_email FROM notes WHERE identifier = $1`, [ident]);
     const note = noteResult.rows[0];
     if (!note) {
       throw new NotFoundException('Note not found');
     }
-    if (note.creator_email.trim().toLowerCase() !== req) {
-      throw new ForbiddenException(
-        'Only the note creator can add participants',
-      );
-    }
+    return note;
+  }
+
+  private async insertParticipantForNote(
+    note: { id: string | number | bigint; creator_email: string },
+    participant: string,
+  ): Promise<ParticipantRow> {
     if (participant === note.creator_email.trim().toLowerCase()) {
-      throw new BadRequestException('Creator does not need to be added as a participant');
+      throw new BadRequestException(
+        'Creator does not need to be added as a participant',
+      );
     }
 
     try {
@@ -225,5 +218,39 @@ export class NotesService {
       }
       throw err;
     }
+  }
+
+  /**
+   * 由紙條建立者新增一名參與者（依 notes.identifier 查找紙條）。
+   */
+  async addParticipant(
+    requester_email: string,
+    note_identifier: string,
+    participant_email: string,
+  ): Promise<ParticipantRow> {
+    const req = requester_email.trim().toLowerCase();
+    const participant = participant_email.trim().toLowerCase();
+    const ident = note_identifier.trim();
+
+    const note = await this.requireNoteByIdentifier(ident);
+    if (note.creator_email.trim().toLowerCase() !== req) {
+      throw new ForbiddenException(
+        'Only the note creator can add participants',
+      );
+    }
+    return this.insertParticipantForNote(note, participant);
+  }
+
+  /**
+   * 內部 API（已驗證 INTERNAL_SECRET）：依紙條辨識碼新增參與者，不比對建立者 email。
+   */
+  async addParticipantInternal(
+    note_identifier: string,
+    participant_email: string,
+  ): Promise<ParticipantRow> {
+    const participant = participant_email.trim().toLowerCase();
+    const ident = note_identifier.trim();
+    const note = await this.requireNoteByIdentifier(ident);
+    return this.insertParticipantForNote(note, participant);
   }
 }

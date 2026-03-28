@@ -32,7 +32,7 @@ export class InternalNotesParticipantsController {
   @ApiOperation({
     summary: '內部新增紙條參與者',
     description:
-      '等同原 POST /notes/:identifier/participants：依紙條辨識碼加入參與者。以 body 提供 creator_email（須為該紙條建立者）、email（參與者）；驗證使用 x-internal-secret（INTERNAL_SECRET），不需 JWT。',
+      '依紙條辨識碼加入參與者。body 僅需提供 email（參與者）；授權以 x-internal-secret（INTERNAL_SECRET）為準，不需 JWT。',
   })
   @ApiHeader({
     name: 'x-internal-secret',
@@ -50,7 +50,6 @@ export class InternalNotesParticipantsController {
       default: {
         summary: '請求範例',
         value: {
-          creator_email: 'owner@example.com',
           email: 'friend@example.com',
         },
       },
@@ -68,10 +67,6 @@ export class InternalNotesParticipantsController {
     @Param('identifier') identifier: string,
     @Body() dto: InternalAddParticipantDto,
   ) {
-    return this.notesService.addParticipant(
-      dto.creator_email,
-      identifier,
-      dto.email,
-    );
+    return this.notesService.addParticipantInternal(identifier, dto.email);
   }
 }
