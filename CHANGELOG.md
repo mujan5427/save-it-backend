@@ -1,3 +1,10 @@
+# [1.64.0](https://github.com/mujan5427/save-it-backend/compare/v1.63.0...v1.64.0) (2026-03-28)
+
+
+### Features
+
+* **notes:** update content_url visibility logic for note retrieval ([9bb4b0b](https://github.com/mujan5427/save-it-backend/commit/9bb4b0bae617dc36483a887cc43e6c4cbfe2bff6))
+
 # [1.63.0](https://github.com/mujan5427/save-it-backend/compare/v1.62.0...v1.63.0) (2026-03-28)
 
 
