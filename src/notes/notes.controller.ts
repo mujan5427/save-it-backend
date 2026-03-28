@@ -20,6 +20,7 @@ import {
 import { Request } from 'express';
 import { SupabaseJwtPayload } from '../auth/guards/supabase-auth.guard';
 import { CreateNoteDto } from './dto/create-note.dto';
+import { NoteListItemDto } from './dto/note-list-item.dto';
 import { NoteResponseDto } from './dto/note-response.dto';
 import { NotesService } from './notes.service';
 
@@ -74,11 +75,11 @@ export class NotesController {
   @ApiOperation({
     summary: '取得紙條列表',
     description:
-      '依登入者 email 查詢該使用者建立的紙條，以及其在 participants 表中參與的紙條；合併後依建立時間降序',
+      '依登入者 email 查詢該使用者建立的紙條，以及其在 participants 表中參與的紙條；合併後依建立時間降序。僅 status 為 completed 時回傳 content_url，否則為 null。',
   })
   @ApiOkResponse({
     description: '紙條陣列',
-    type: NoteResponseDto,
+    type: NoteListItemDto,
     isArray: true,
   })
   @Get()

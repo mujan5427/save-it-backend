@@ -25,6 +25,11 @@ export type NoteRow = {
   unlocked_at: Date | null;
 };
 
+/** GET /notes：未達 completed 時不暴露 content_url。 */
+export type NoteListItem = Omit<NoteRow, 'content_url'> & {
+  content_url: string | null;
+};
+
 export type ParticipantRow = {
   id: string;
   note_id: string;
@@ -65,6 +70,13 @@ export class NotesService {
       is_notified: row.is_notified,
       created_at: row.created_at,
       unlocked_at: row.unlocked_at,
+    };
+  }
+
+  private toListItem(row: NoteRow): NoteListItem {
+    return {
+      ...row,
+      content_url: row.status === 'completed' ? row.content_url : null,
     };
   }
 
@@ -124,7 +136,7 @@ export class NotesService {
     throw new ConflictException('Could not allocate a unique note identifier');
   }
 
-  async listNotes(requester_email: string): Promise<NoteRow[]> {
+  async listNotes(requester_email: string): Promise<NoteListItem[]> {
     const result = await this.rawDb.query<{
       id: string | number | bigint;
       identifier: string;
@@ -157,7 +169,7 @@ export class NotesService {
       `,
       [requester_email],
     );
-    return result.rows.map((row) => this.mapNoteRow(row));
+    return result.rows.map((row) => this.toListItem(this.mapNoteRow(row)));
   }
 
   private async requireNoteByIdentifier(

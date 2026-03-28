@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** 與 GET/POST /notes 回傳的紙條物件一致（JSON 中日期為 ISO 字串）。 */
+/** POST /notes 建立成功回傳（JSON 中日期為 ISO 字串）。GET /notes 列表請見 NoteListItemDto。 */
 export class NoteResponseDto {
   @ApiProperty({ description: '內部 ID（字串化 bigint）', example: '42' })
   id: string;
