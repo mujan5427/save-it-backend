@@ -64,3 +64,30 @@ model UserBookmark {
   @@unique([creator_email, url_id])
   @@map("user_bookmarks")
 }
+
+model Note {
+  id             BigInt        @id @default(autoincrement())
+  identifier     String        @unique @db.VarChar(6)
+  creator_email  String
+  content_url    String
+  threshold      Int           @default(1)
+  current_count  Int           @default(0)
+  status         String        @default("pending")
+  is_notified    Boolean       @default(false)
+  created_at     DateTime      @default(now()) @db.Timestamptz(3)
+  unlocked_at    DateTime?     @db.Timestamptz(3)
+  participants   Participant[]
+
+  @@map("notes")
+}
+
+model Participant {
+  id          BigInt   @id @default(autoincrement())
+  note_id     BigInt
+  email       String
+  created_at  DateTime @default(now()) @db.Timestamptz(3)
+  note        Note     @relation(fields: [note_id], references: [id], onDelete: Cascade)
+
+  @@unique([note_id, email])
+  @@map("participants")
+}
