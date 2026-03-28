@@ -1,3 +1,10 @@
+# [1.61.0](https://github.com/mujan5427/save-it-backend/compare/v1.60.0...v1.61.0) (2026-03-28)
+
+
+### Features
+
+* **internal:** add InternalNotesParticipantsController for managing note participants ([f5c0f21](https://github.com/mujan5427/save-it-backend/commit/f5c0f215581b7bb7057a3e3082683731acc013cb))
+
 # [1.60.0](https://github.com/mujan5427/save-it-backend/compare/v1.59.0...v1.60.0) (2026-03-28)
 
 
