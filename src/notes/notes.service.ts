@@ -1,5 +1,11 @@
 import { randomInt } from 'node:crypto';
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { RawDbService } from '../pg-driver/raw-db.service';
 import { CreateNoteDto } from './dto/create-note.dto';
 
@@ -17,6 +23,13 @@ export type NoteRow = {
   is_notified: boolean;
   created_at: Date;
   unlocked_at: Date | null;
+};
+
+export type ParticipantRow = {
+  id: string;
+  note_id: string;
+  email: string;
+  created_at: Date;
 };
 
 @Injectable()
@@ -145,5 +158,72 @@ export class NotesService {
       [requester_email],
     );
     return result.rows.map((row) => this.mapNoteRow(row));
+  }
+
+  /**
+   * 由紙條建立者新增一名參與者（依 notes.identifier 查找紙條）。
+   */
+  async addParticipant(
+    requester_email: string,
+    note_identifier: string,
+    participant_email: string,
+  ): Promise<ParticipantRow> {
+    const req = requester_email.trim().toLowerCase();
+    const participant = participant_email.trim().toLowerCase();
+    const ident = note_identifier.trim();
+
+    const noteResult = await this.rawDb.query<{
+      id: string | number | bigint;
+      creator_email: string;
+    }>(`SELECT id, creator_email FROM notes WHERE identifier = $1`, [
+      ident,
+    ]);
+    const note = noteResult.rows[0];
+    if (!note) {
+      throw new NotFoundException('Note not found');
+    }
+    if (note.creator_email.trim().toLowerCase() !== req) {
+      throw new ForbiddenException(
+        'Only the note creator can add participants',
+      );
+    }
+    if (participant === note.creator_email.trim().toLowerCase()) {
+      throw new BadRequestException('Creator does not need to be added as a participant');
+    }
+
+    try {
+      const insert = await this.rawDb.query<{
+        id: string | number | bigint;
+        note_id: string | number | bigint;
+        email: string;
+        created_at: Date;
+      }>(
+        `
+        INSERT INTO participants (note_id, email)
+        VALUES ($1, $2)
+        RETURNING id, note_id, email, created_at
+        `,
+        [note.id, participant],
+      );
+      const row = insert.rows[0];
+      if (!row) {
+        throw new ConflictException('Failed to add participant');
+      }
+      return {
+        id: String(row.id),
+        note_id: String(row.note_id),
+        email: row.email,
+        created_at: row.created_at,
+      };
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? (err as { code?: string }).code
+          : undefined;
+      if (code === '23505') {
+        throw new ConflictException('Participant already added');
+      }
+      throw err;
+    }
   }
 }
