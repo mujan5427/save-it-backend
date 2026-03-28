@@ -12,10 +12,13 @@ import { InternalUrlsController } from './internal-urls.controller';
 import { R2UploadService } from './r2-upload.service';
 import { InternalEmailController } from './internal-email.controller';
 import { InternalBookmarksController } from './internal-bookmarks.controller';
+import { InternalNotesParticipantsController } from './internal-notes-participants.controller';
+import { NotesModule } from '../notes/notes.module';
 
 @Module({
-  imports: [BookmarksModule, CloudflareQueueModule, EmailModule],
+  imports: [BookmarksModule, CloudflareQueueModule, EmailModule, NotesModule],
   controllers: [
+    InternalNotesParticipantsController,
     InternalBookmarksController,
     InternalUrlsController,
     InternalScrapeController,

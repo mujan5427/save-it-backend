@@ -4,7 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
   Req,
   UnauthorizedException,
@@ -16,15 +15,12 @@ import {
   ApiHeader,
   ApiOkResponse,
   ApiOperation,
-  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseJwtPayload } from '../auth/guards/supabase-auth.guard';
-import { AddParticipantDto } from './dto/add-participant.dto';
 import { CreateNoteDto } from './dto/create-note.dto';
 import { NoteResponseDto } from './dto/note-response.dto';
-import { ParticipantResponseDto } from './dto/participant-response.dto';
 import { NotesService } from './notes.service';
 
 @ApiTags('notes')
@@ -73,35 +69,6 @@ export class NotesController {
   @Post()
   create(@Req() request: Request, @Body() dto: CreateNoteDto) {
     return this.notesService.createNote(this.getRequesterEmail(request), dto);
-  }
-
-  @ApiOperation({
-    summary: '新增參與者',
-    description:
-      '依紙條對外辨識碼 `identifier` 將一名使用者加入參與者。僅紙條建立者可操作；不可將建立者本人再加入 participants。',
-  })
-  @ApiParam({
-    name: 'identifier',
-    description: '紙條對外辨識碼（6 字元）',
-    example: 'aB3xY9',
-  })
-  @ApiBody({ type: AddParticipantDto })
-  @ApiCreatedResponse({
-    description: '新增成功，回傳參與者一筆',
-    type: ParticipantResponseDto,
-  })
-  @HttpCode(HttpStatus.CREATED)
-  @Post(':identifier/participants')
-  addParticipant(
-    @Req() request: Request,
-    @Param('identifier') identifier: string,
-    @Body() dto: AddParticipantDto,
-  ) {
-    return this.notesService.addParticipant(
-      this.getRequesterEmail(request),
-      identifier,
-      dto.email,
-    );
   }
 
   @ApiOperation({
