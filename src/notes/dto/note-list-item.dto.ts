@@ -23,6 +23,14 @@ export class NoteListItemDto {
   threshold: number;
 
   @ApiProperty({
+    description:
+      '目前參與者人數（participants 表內該紙條筆數；不含建立者）。',
+    minimum: 0,
+    example: 2,
+  })
+  participant_count: number;
+
+  @ApiProperty({
     description: '狀態',
     enum: ['pending', 'completed'],
     example: 'pending',

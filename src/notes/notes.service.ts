@@ -28,6 +28,8 @@ export type NoteRow = {
 /** GET /notes：建立者一律可見 content_url；參與者僅在 completed 時可見。 */
 export type NoteListItem = Omit<NoteRow, 'content_url'> & {
   content_url: string | null;
+  /** 目前 participants 表內該紙條的參與者人數（不含建立者）。 */
+  participant_count: number;
 };
 
 export type ParticipantRow = {
@@ -73,13 +75,18 @@ export class NotesService {
     };
   }
 
-  private toListItem(row: NoteRow, requester_email: string): NoteListItem {
+  private toListItem(
+    row: NoteRow,
+    requester_email: string,
+    participant_count: number,
+  ): NoteListItem {
     const req = requester_email.trim().toLowerCase();
     const isCreator = row.creator_email.trim().toLowerCase() === req;
     const showContentUrl = isCreator || row.status === 'completed';
     return {
       ...row,
       content_url: showContentUrl ? row.content_url : null,
+      participant_count,
     };
   }
 
@@ -150,6 +157,7 @@ export class NotesService {
       is_notified: boolean;
       created_at: Date;
       unlocked_at: Date | null;
+      participant_count: string | number;
     }>(
       `
       SELECT
@@ -161,7 +169,12 @@ export class NotesService {
         n.status,
         n.is_notified,
         n.created_at,
-        n.unlocked_at
+        n.unlocked_at,
+        (
+          SELECT COUNT(*)::int
+          FROM participants p
+          WHERE p.note_id = n.id
+        ) AS participant_count
       FROM notes n
       WHERE n.creator_email = $1
          OR EXISTS (
@@ -172,9 +185,16 @@ export class NotesService {
       `,
       [requester_email],
     );
-    return result.rows.map((row) =>
-      this.toListItem(this.mapNoteRow(row), requester_email),
-    );
+    return result.rows.map((row) => {
+      const pc = row.participant_count;
+      const participant_count =
+        typeof pc === 'string' ? parseInt(pc, 10) : Number(pc);
+      return this.toListItem(
+        this.mapNoteRow(row),
+        requester_email,
+        Number.isFinite(participant_count) ? participant_count : 0,
+      );
+    });
   }
 
   private async requireNoteByIdentifier(
