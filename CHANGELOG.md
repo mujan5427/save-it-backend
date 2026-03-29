@@ -1,3 +1,10 @@
+# [1.66.0](https://github.com/mujan5427/save-it-backend/compare/v1.65.0...v1.66.0) (2026-03-29)
+
+
+### Features
+
+* **notes:** add participant_count to note retrieval and update documentation ([3b8d37d](https://github.com/mujan5427/save-it-backend/commit/3b8d37d450dfc18b3419c8970dea11edd957c644))
+
 # [1.65.0](https://github.com/mujan5427/save-it-backend/compare/v1.64.0...v1.65.0) (2026-03-29)
 
 
