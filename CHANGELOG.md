@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/mujan5427/save-it-backend/compare/v1.64.0...v1.65.0) (2026-03-29)
+
+
+### Features
+
+* **migrations:** add trigger to recheck note completion after participant insert ([ba8d007](https://github.com/mujan5427/save-it-backend/commit/ba8d007200c0ea59fa5017d44832a0d49cc98cc4))
+
 # [1.64.0](https://github.com/mujan5427/save-it-backend/compare/v1.63.0...v1.64.0) (2026-03-28)
 
 
